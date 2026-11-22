@@ -970,6 +970,12 @@ h3 {
     animation: foto-sale 0.7s cubic-bezier(0.45, 0, 0.2, 1) forwards;
 }
 
+/* Fotos verticales con el personaje de cuerpo entero: el recorte cuadrado toma la parte de arriba
+   para que no se corte la cabeza (figura1, figura2 y navidad2). */
+.galeria img.foto-arriba {
+    object-position: center top;
+}
+
 @keyframes foto-entra {
     from { transform: translateX(100%); }
     to { transform: translateX(0); }
@@ -1006,6 +1012,14 @@ h3 {
     stroke-linecap: round;
 }
 
+/* En celulares muy angostos (320px) "Pochocleras" no entra junto al ícono: se achica un poco el aire */
+@media (max-width: 359px) {
+    .mosaico-nombre {
+        gap: 6px;
+        padding: 12px 10px;
+    }
+}
+
 /* El detalle vive dentro de cada mosaico. Con JavaScript se muestra en el panel;
    sin JavaScript queda visible debajo del nombre. */
 .mosaico-detalle {
@@ -1019,7 +1033,7 @@ h3 {
     display: none;
 }
 
-/* Mosaico 8: pedido a medida */
+/* Último mosaico: pedido a medida */
 .mosaico-otra {
     border-style: dashed;
     background-color: var(--bg_primary);
@@ -1530,10 +1544,23 @@ h3 {
         padding: 0 32px;
     }
 
-    /* Catálogo en 3 columnas */
+    /* Catálogo en 3 columnas: las 9 categorías llenan 3 filas y
+       "¿Tenés otra idea?" ocupa sola la última, a todo el ancho y en una línea */
     .lista-categorias {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
+    }
+
+    .mosaico-otra {
+        grid-column: 1 / -1;
+    }
+
+    .mosaico-medida {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 12px;
+        padding: 20px 24px;
     }
 
     /* El panel sigue subiendo desde abajo, pero más ancho */
@@ -1651,10 +1678,22 @@ h3 {
         max-width: 60ch;
     }
 
-    /* Catálogo en 4 columnas: las 8 tarjetas quedan en dos filas */
+    /* Catálogo en 5 columnas: las 10 tarjetas quedan en dos filas parejas */
     .lista-categorias {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 20px;
+    }
+
+    /* "¿Tenés otra idea?" vuelve a ser una tarjeta más, como en celular */
+    .mosaico-otra {
+        grid-column: auto;
+    }
+
+    .mosaico-medida {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        padding: 16px 12px;
     }
 
     .seccion-catalogo > .texto {
