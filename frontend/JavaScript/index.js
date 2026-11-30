@@ -34,9 +34,27 @@ const PAUSA_ENTRE_FOTOS = 4000;
 const DURACION_PASE = 750;
 const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-function pasarFoto(fotos) {
+function crearPuntosGaleria(galeria, fotos) {
+    const puntos = document.createElement("span");
+    puntos.className = "puntos-galeria";
+    puntos.setAttribute("aria-hidden", "true");
+    fotos.forEach((foto) => {
+        const punto = document.createElement("span");
+        punto.classList.toggle("activo", foto.classList.contains("activa"));
+        puntos.append(punto);
+    });
+    galeria.append(puntos);
+    return puntos;
+}
+
+function marcarPunto(puntos, indice) {
+    [...puntos.children].forEach((punto, i) => punto.classList.toggle("activo", i === indice));
+}
+
+function pasarFoto(fotos, puntos) {
     const actual = fotos.findIndex((foto) => foto.classList.contains("activa"));
-    const siguiente = fotos[(actual + 1) % fotos.length];
+    const indiceSiguiente = (actual + 1) % fotos.length;
+    const siguiente = fotos[indiceSiguiente];
 
     // Si la siguiente todavía no se descargó, se espera al próximo turno para no mostrar un hueco.
     if (!siguiente.complete) {
@@ -48,6 +66,7 @@ function pasarFoto(fotos) {
     siguiente.classList.add("activa", "entrando");
     saliente.classList.remove("activa");
     saliente.classList.add("saliendo");
+    marcarPunto(puntos, indiceSiguiente);
     setTimeout(() => {
         saliente.classList.remove("saliendo");
         siguiente.classList.remove("entrando");
@@ -56,17 +75,24 @@ function pasarFoto(fotos) {
 
 function iniciarGaleria(galeria) {
     const fotos = [...galeria.querySelectorAll("img")];
-    if (fotos.length < 2 || reducirMovimiento.matches) {
+    if (fotos.length < 2) {
+        return;
+    }
+    const puntos = galeria.querySelector(".puntos-galeria") ?? crearPuntosGaleria(galeria, fotos);
+    if (reducirMovimiento.matches) {
         return;
     }
 
     let enPausa = false;
     let enPantalla = true;
 
-    const observador = new IntersectionObserver(([entrada]) => {
-        enPantalla = entrada.isIntersecting;
-    });
-    observador.observe(galeria);
+    let observador;
+    if ("IntersectionObserver" in window) {
+        observador = new IntersectionObserver(([entrada]) => {
+            enPantalla = entrada.isIntersecting;
+        });
+        observador.observe(galeria);
+    }
 
     galeria.addEventListener("pointerenter", () => { enPausa = true; });
     galeria.addEventListener("pointerleave", () => { enPausa = false; });
@@ -76,11 +102,11 @@ function iniciarGaleria(galeria) {
     const reloj = setInterval(() => {
         if (!galeria.isConnected) {
             clearInterval(reloj);
-            observador.disconnect();
+            observador?.disconnect();
             return;
         }
         if (!enPausa && enPantalla && !document.hidden) {
-            pasarFoto(fotos);
+            pasarFoto(fotos, puntos);
         }
     }, intervalo);
 }
@@ -131,6 +157,8 @@ window.addEventListener("popstate", () => {
     }
 });
 
+document.getElementById("catalogo").classList.add("catalogo-activo");
+
 const botonFlotante = document.getElementById("btn-whatsapp-flotante");
 botonFlotante.href = linkWhatsapp(MENSAJES.flotante);
 
@@ -147,6 +175,7 @@ window.addEventListener("scroll", mostrarFlotante, { passive: true });
 mostrarFlotante();
 
 const formConsulta = document.getElementById("form-consulta");
+const confirmacionConsulta = document.getElementById("confirmacion-consulta");
 
 formConsulta.addEventListener("submit", (evento) => {
     evento.preventDefault();
@@ -158,6 +187,7 @@ formConsulta.addEventListener("submit", (evento) => {
     datos.correo = datos.correo || "No indicado";
 
     window.open(linkWhatsapp(completar(MENSAJES.formulario, datos)), "_blank", "noopener");
+    confirmacionConsulta.textContent = "Abrimos WhatsApp con tu mensaje listo. Solo te falta tocar enviar.";
 });
 
 const botonMenu = document.getElementById("btn-menu");
@@ -193,238 +223,160 @@ document.addEventListener("keydown", (evento) => {
     }
 });
 
-// ===== Impresora 3D del hero =====
-// Imprime el nombre y después el logo, capa por capa. El visitante puede girarla
-// arrastrando y elegir el color del filamento: las capas que faltan salen en ese color.
+// ===== Header =====
 
-const CAPAS = 24;
-const ALTO_CAPA = 1.2;
-const DURACION = 26000;
-const COLOR_CALIENTE = "#FFB35C";
-const FILTRO_CALIENTE = "sepia(1) saturate(3) hue-rotate(-20deg) brightness(1.3)";
-const TONO_LOGO = 195;
+const cabecera = document.querySelector("header");
+const pantallaAncha = window.matchMedia("(min-width: 1024px)");
+const enlacesMenu = [...panelMenu.querySelectorAll(".item-menu")];
+const seccionesMenu = enlacesMenu.map((enlace) => document.querySelector(enlace.hash));
+let seccionActual = null;
+let observadorMenu;
 
-const INICIO = 0.02;
-const IMPRESION = 0.34;
-const RETIRO = 0.44;
-const FIN_RETIRO = 0.48;
-
-const SUAVE = "cubic-bezier(0.45, 0, 0.55, 1)";
-
-const impresora = document.querySelector(".impresora");
-const piezaNombre = document.getElementById("pieza-nombre");
-const piezaLogo = document.getElementById("pieza-logo");
-const sombra = document.querySelector(".sombra-pieza");
-const portico = document.getElementById("portico");
-const carro = document.getElementById("carro");
-
-const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const leerToken = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-
-let colorFilamento = leerToken("--filamento-cian");
-
-function brillo(i) {
-    return (30 + Math.round((i / (CAPAS - 1)) * 70) - (i % 2 ? 6 : 0)) / 100;
-}
-
-// Color final de cada capa del nombre: más oscuras abajo, la de arriba más clara (da volumen)
-function colorCapaNombre(i, color) {
-    if (i === CAPAS - 1) {
-        return `color-mix(in srgb, ${color} 35%, white)`;
+function marcarSeccionActual() {
+    const mitad = document.documentElement.clientHeight / 2;
+    const seccion = seccionesMenu.findLast((elemento) => elemento.getBoundingClientRect().top <= mitad)
+        ?? seccionesMenu[0];
+    if (seccion === seccionActual) {
+        return;
     }
-    return `color-mix(in srgb, ${color} ${Math.round(brillo(i) * 100)}%, color-mix(in srgb, ${color} 15%, black))`;
-}
-
-// Tono (0 a 360) y saturación (0 a 1) de un color #RRGGBB
-function tonoYSaturacion(hex) {
-    const [r, g, b] = [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16) / 255);
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const d = max - min;
-    if (d === 0) {
-        return { tono: 0, saturacion: 0 };
-    }
-    const tono = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return { tono: (tono * 60 + 360) % 360, saturacion: d / (1 - Math.abs(max + min - 1)) };
-}
-
-// Filtro final de cada capa del logo: mismo orden de funciones que FILTRO_CALIENTE para que transicione suave
-function filtroCapaLogo(i, color) {
-    const luz = i === CAPAS - 1 ? 1.2 : brillo(i);
-    const { tono, saturacion } = tonoYSaturacion(color);
-    if (saturacion < 0.25) {
-        return `sepia(0) saturate(0) hue-rotate(0deg) brightness(${(luz * 1.5).toFixed(2)})`;
-    }
-    const giro = color.toLowerCase() === leerToken("--filamento-cian").toLowerCase() ? 0 : Math.round(tono - TONO_LOGO);
-    return `sepia(0) saturate(1.2) hue-rotate(${giro}deg) brightness(${luz})`;
-}
-
-// Cada capa guarda su color, el momento en que se imprime y su animación
-const capas = [];
-
-const capaNombre = piezaNombre.querySelector(".capa");
-for (let i = 0; i < CAPAS; i++) {
-    const capa = i === CAPAS - 1 ? capaNombre : capaNombre.cloneNode(true);
-    capa.style.setProperty("--i", i);
-    capa.setAttribute("aria-hidden", "true");
-    capa.style.color = colorCapaNombre(i, colorFilamento);
-    piezaNombre.insertBefore(capa, capaNombre);
-    capas.push({ capa, i, tipo: "nombre", mitad: 0, color: colorFilamento, animacion: null });
-}
-
-function pintarCapa(c, color) {
-    c.color = color;
-    if (c.animacion) {
-        c.animacion.effect.setKeyframes(cuadrosCapa(c));
-    } else if (c.tipo === "nombre") {
-        c.capa.style.color = colorCapaNombre(c.i, color);
-    }
-}
-
-const momentoCapa = (mitad, i) => mitad + INICIO + i * (IMPRESION / CAPAS);
-
-function cuadrosCapa(c) {
-    const { i, mitad } = c;
-    const haciaDerecha = i % 2 === 0;
-    const oculta = haciaDerecha ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)";
-    const visible = "inset(0 0 0 0)";
-    const propiedad = c.tipo === "nombre" ? "color" : "filter";
-    const caliente = c.tipo === "nombre" ? COLOR_CALIENTE : FILTRO_CALIENTE;
-    const final = c.tipo === "nombre" ? colorCapaNombre(i, c.color) : filtroCapaLogo(i, c.color);
-    const cuadro = (offset, clipPath, opacity, valor) => ({ offset, clipPath, opacity, [propiedad]: valor });
-
-    return [
-        cuadro(0, oculta, 1, caliente),
-        cuadro(momentoCapa(mitad, i), oculta, 1, caliente),
-        cuadro(momentoCapa(mitad, i + 1), visible, 1, caliente),
-        cuadro(momentoCapa(mitad, i + 3), visible, 1, final),
-        cuadro(mitad + RETIRO, visible, 1, final),
-        cuadro(mitad + FIN_RETIRO, visible, 0, final),
-        cuadro(1, visible, 0, final)
-    ];
-}
-
-const animaciones = [];
-
-if (!menosMovimiento) {
-    for (let i = 0; i < CAPAS; i++) {
-        const capa = document.createElement("img");
-        capa.src = "Iconos/logo.svg";
-        capa.alt = "";
-        capa.className = "capa capa-logo";
-        capa.style.setProperty("--i", i);
-        piezaLogo.append(capa);
-        capas.push({ capa, i, tipo: "logo", mitad: 0.5, color: colorFilamento, animacion: null });
-    }
-
-    const opciones = { duration: DURACION, iterations: Infinity };
-    const movimientoX = [];
-    const movimientoZ = [];
-    const tx = (x) => `translateX(${x}px)`;
-    const tz = (z) => `translateZ(${z}px)`;
-
-    function imprimir(tipo, mitad, radio) {
-        capas.filter((c) => c.tipo === tipo).forEach((c) => {
-            const { i } = c;
-            c.animacion = c.capa.animate(cuadrosCapa(c), opciones);
-            animaciones.push(c.animacion);
-
-            const desde = i % 2 === 0 ? -radio : radio;
-            movimientoX.push({ offset: momentoCapa(mitad, i), transform: tx(desde), easing: SUAVE });
-            movimientoX.push({ offset: momentoCapa(mitad, i + 1), transform: tx(-desde), easing: SUAVE });
-            movimientoZ.push({ offset: momentoCapa(mitad, i), transform: tz(i * ALTO_CAPA + 2) });
-            movimientoZ.push({ offset: momentoCapa(mitad, i + 1), transform: tz(i * ALTO_CAPA + 2) });
-        });
-
-        const zFinal = (CAPAS - 1) * ALTO_CAPA + 2;
-        movimientoX.push({ offset: mitad + INICIO + IMPRESION + 0.03, transform: tx(radio + 34) });
-        movimientoX.push({ offset: mitad + FIN_RETIRO, transform: tx(radio + 34) });
-        movimientoZ.push({ offset: mitad + INICIO + IMPRESION + 0.02, transform: tz(zFinal) });
-        movimientoZ.push({ offset: mitad + INICIO + IMPRESION + 0.04, transform: tz(zFinal + 16) });
-        movimientoZ.push({ offset: mitad + FIN_RETIRO, transform: tz(zFinal + 16) });
-        movimientoZ.push({ offset: mitad + 0.5, transform: tz(2) });
-    }
-
-    function retirar(pieza, mitad) {
-        const quieta = "translate3d(0, 0, 0)";
-        animaciones.push(pieza.animate([
-            { offset: 0, transform: quieta },
-            { offset: mitad + RETIRO, transform: quieta, easing: "ease-in" },
-            { offset: mitad + FIN_RETIRO, transform: "translate3d(0, -40px, 50px)" },
-            { offset: mitad + FIN_RETIRO + 0.001, transform: quieta },
-            { offset: 1, transform: quieta }
-        ], opciones));
-    }
-
-    const radioNombre = capaNombre.offsetWidth / 2;
-    const radioLogo = piezaLogo.querySelector(".capa").offsetWidth / 2;
-
-    movimientoX.push({ offset: 0, transform: tx(-radioNombre) });
-    movimientoZ.push({ offset: 0, transform: tz(2) });
-    imprimir("nombre", 0, radioNombre);
-    imprimir("logo", 0.5, radioLogo);
-    movimientoX.push({ offset: 1, transform: tx(-radioNombre) });
-
-    retirar(piezaNombre, 0);
-    retirar(piezaLogo, 0.5);
-
-    const cuadrosSombra = [{ offset: 0, opacity: 0 }];
-    for (const mitad of [0, 0.5]) {
-        cuadrosSombra.push(
-            { offset: mitad + INICIO, opacity: 0 },
-            { offset: mitad + INICIO + IMPRESION, opacity: 1 },
-            { offset: mitad + RETIRO, opacity: 1 },
-            { offset: mitad + FIN_RETIRO, opacity: 0 }
-        );
-    }
-    cuadrosSombra.push({ offset: 1, opacity: 0 });
-    animaciones.push(sombra.animate(cuadrosSombra, opciones));
-
-    animaciones.push(carro.animate(movimientoX, opciones));
-    animaciones.push(portico.animate(movimientoZ, opciones));
-
-    new IntersectionObserver(([entrada]) => {
-        animaciones.forEach((animacion) => entrada.isIntersecting ? animacion.play() : animacion.pause());
-        impresora.classList.toggle("pausada", !entrada.isIntersecting);
-    }).observe(impresora);
-}
-
-// ===== Color del filamento =====
-// Una capa cambia de color solo cuando no se ve (todavía no se imprimió o ya se retiró la pieza),
-// así lo que ya está impreso queda como está y la pieza sale multicolor, como en una impresión real.
-
-function progresoCiclo() {
-    const tiempo = animaciones[0]?.currentTime ?? 0;
-    return (tiempo % DURACION) / DURACION;
-}
-
-function actualizarCapas() {
-    const p = progresoCiclo();
-    capas.forEach((c) => {
-        const pendiente = p < momentoCapa(c.mitad, c.i);
-        const retirada = p > c.mitad + FIN_RETIRO;
-        if (c.color !== colorFilamento && (!c.animacion || pendiente || retirada)) {
-            pintarCapa(c, colorFilamento);
+    seccionActual = seccion;
+    enlacesMenu.forEach((enlace) => {
+        if (enlace.hash === `#${seccion.id}`) {
+            enlace.setAttribute("aria-current", "true");
+        } else {
+            enlace.removeAttribute("aria-current");
         }
     });
 }
 
-if (animaciones.length) {
-    setInterval(() => {
-        if (!impresora.classList.contains("pausada")) {
-            actualizarCapas();
-        }
-    }, 250);
+function observarSeccionActual() {
+    if ("IntersectionObserver" in window) {
+        observadorMenu?.disconnect();
+        const alto = document.documentElement.clientHeight;
+        const mitad = Math.floor(alto / 2);
+        // Los márgenes en píxeles mantienen la franja centrada al cambiar el ancho.
+        observadorMenu = new IntersectionObserver(marcarSeccionActual, {
+            rootMargin: `-${Math.max(0, mitad - 1)}px 0px -${Math.max(0, alto - mitad - 1)}px 0px`
+        });
+        seccionesMenu.forEach((seccion) => observadorMenu.observe(seccion));
+    }
+    marcarSeccionActual();
 }
 
-const botonesFilamento = document.querySelectorAll(".color-filamento");
+pantallaAncha.addEventListener("change", (evento) => {
+    if (evento.matches) {
+        mostrarMenu(false);
+    }
+});
+window.addEventListener("resize", observarSeccionActual);
+observarSeccionActual();
+
+// ===== Entrada de secciones =====
+
+const pendientes = new Set();
+let observadorEntrada;
+
+function revelar(elemento) {
+    elemento.classList.add("visible");
+    pendientes.delete(elemento);
+    observadorEntrada?.unobserve(elemento);
+}
+
+function revelarHasta(limite) {
+    pendientes.forEach((elemento) => {
+        if (elemento.getBoundingClientRect().top <= limite) {
+            revelar(elemento);
+        }
+    });
+}
+
+function revelarDestino() {
+    const destino = seccionesMenu.find((seccion) => `#${seccion.id}` === location.hash);
+    if (destino) {
+        revelarHasta(destino.getBoundingClientRect().top + document.documentElement.clientHeight);
+    }
+}
+
+function iniciarEntrada() {
+    const elementos = [...document.querySelectorAll("#nosotros, #catalogo, #contacto, .mosaico")];
+    if (reducirMovimiento.matches || !("IntersectionObserver" in window)) {
+        elementos.forEach(revelar);
+        return;
+    }
+    observadorEntrada = new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+            if (entrada.intersectionRatio >= 0.15) {
+                revelar(entrada.target);
+            }
+        });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll(".mosaico").forEach((mosaico, i) => {
+        mosaico.style.setProperty("--i", i);
+    });
+
+    const alto = document.documentElement.clientHeight;
+    const destino = seccionesMenu.find((seccion) => `#${seccion.id}` === location.hash);
+    const limiteInicial = alto + Math.max(0, destino?.getBoundingClientRect().top ?? 0);
+    elementos.forEach((elemento) => {
+        if (elemento.getBoundingClientRect().top <= limiteInicial) {
+            revelar(elemento);
+        } else {
+            elemento.classList.add("revelar");
+            pendientes.add(elemento);
+            observadorEntrada.observe(elemento);
+        }
+    });
+
+    function descubrirAlCargar() {
+        revelarHasta(document.documentElement.clientHeight);
+        setTimeout(() => revelarHasta(16), 3000);
+    }
+
+    if (document.readyState === "complete") {
+        descubrirAlCargar();
+    } else {
+        window.addEventListener("load", descubrirAlCargar, { once: true });
+    }
+    window.addEventListener("hashchange", revelarDestino);
+    reducirMovimiento.addEventListener("change", (evento) => {
+        if (evento.matches) {
+            pendientes.forEach(revelar);
+        }
+    });
+}
+
+iniciarEntrada();
+
+// ===== Impresora 3D del hero =====
+
+const impresora = document.querySelector(".impresora");
+const contadorCapas = impresora.querySelector(".contador-capas");
+const numeroCapa = contadorCapas.querySelector("span");
+const textoCapa = contadorCapas.firstChild;
+const totalCapas = contadorCapas.lastChild;
+const botonesFilamento = impresora.querySelectorAll(".color-filamento");
+
+let impresora3D;
+let colorElegido = "--filamento-cian";
+let avisarColor;
+
+function colorFilamento() {
+    return getComputedStyle(document.documentElement).getPropertyValue(colorElegido).trim();
+}
+
+function mostrarContador(impresas, retirando, capas) {
+    textoCapa.nodeValue = retirando ? "Pieza lista" : "Capa ";
+    numeroCapa.textContent = retirando ? "" : impresas;
+    totalCapas.nodeValue = retirando ? "" : ` / ${capas}`;
+}
 
 botonesFilamento.forEach((boton) => {
     boton.addEventListener("click", () => {
-        colorFilamento = leerToken(boton.dataset.color);
-        impresora.style.setProperty("--color-filamento", `var(${boton.dataset.color})`);
+        colorElegido = boton.dataset.color;
+        document.documentElement.style.setProperty("--acento", `var(${colorElegido})`);
         botonesFilamento.forEach((b) => b.setAttribute("aria-pressed", String(b === boton)));
-        actualizarCapas();
+        avisarColor?.(colorFilamento());
     });
 });
 
@@ -440,23 +392,19 @@ const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, val
 let giro = 0;
 let inclinacion = 0;
 let arrastre = null;
-
-function aplicarGiro() {
-    impresora.style.setProperty("--girar", `${giro}deg`);
-    impresora.style.setProperty("--inclinar", `${inclinacion}deg`);
-}
+let giroConTeclado = false;
 
 function volverAlCentro() {
+    giroConTeclado = false;
     giro = 0;
     inclinacion = 0;
-    aplicarGiro();
 }
 
 impresora.addEventListener("pointerdown", (evento) => {
-    if (evento.target.closest(".colores-filamento") || evento.button > 0) {
+    if (!impresora3D || evento.target.closest(".colores-filamento") || evento.button > 0) {
         return;
     }
-    arrastre = { id: evento.pointerId, x: evento.clientX, y: evento.clientY, giro, inclinacion };
+    arrastre = { id: evento.pointerId, x: evento.clientX, y: evento.clientY, ...impresora3D.orientacion() };
     impresora.setPointerCapture(evento.pointerId);
     impresora.classList.add("arrastrando");
 });
@@ -467,7 +415,6 @@ impresora.addEventListener("pointermove", (evento) => {
     }
     giro = limitar(arrastre.giro + (evento.clientX - arrastre.x) * 0.35, -GIRO_MAXIMO, GIRO_MAXIMO);
     inclinacion = limitar(arrastre.inclinacion - (evento.clientY - arrastre.y) * 0.15, INCLINACION_MINIMA, INCLINACION_MAXIMA);
-    aplicarGiro();
     if (Math.abs(evento.clientX - arrastre.x) > 12) {
         impresora.classList.add("girada");
     }
@@ -492,10 +439,178 @@ impresora.addEventListener("keydown", (evento) => {
         return;
     }
     evento.preventDefault();
+    giroConTeclado = true;
     giro = limitar(giro + paso[0], -GIRO_MAXIMO, GIRO_MAXIMO);
     inclinacion = limitar(inclinacion + paso[1], INCLINACION_MINIMA, INCLINACION_MAXIMA);
-    aplicarGiro();
     impresora.classList.add("girada");
 });
 
 impresora.addEventListener("blur", volverAlCentro);
+
+
+const punteroFino = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+function inclinarConPuntero(evento) {
+    if (!impresora3D || !punteroFino.matches || evento.pointerType !== "mouse" || arrastre !== null || giroConTeclado) {
+        return;
+    }
+    const marco = impresora.getBoundingClientRect();
+    const x = limitar((evento.clientX - marco.left) / marco.width, 0, 1);
+    const y = limitar((evento.clientY - marco.top) / marco.height, 0, 1);
+    giro = (x - 0.5) * 24;
+    inclinacion = (y - 0.5) * -6;
+}
+
+function centrarSinArrastre() {
+    if (arrastre === null && !giroConTeclado) {
+        volverAlCentro();
+    }
+}
+
+impresora.addEventListener("pointermove", inclinarConPuntero);
+impresora.addEventListener("pointerleave", centrarSinArrastre);
+punteroFino.addEventListener("change", centrarSinArrastre);
+
+const hero = document.getElementById("inicio");
+let cuadroScroll = null;
+
+function actualizarParallax() {
+    if (pantallaAncha.matches || reducirMovimiento.matches) {
+        impresora.style.removeProperty("--escala-escena");
+        impresora.style.removeProperty("--opacidad-escena");
+        return;
+    }
+    const marco = hero.getBoundingClientRect();
+    const salida = limitar(-marco.top / marco.height, 0, 1);
+    impresora.style.setProperty("--escala-escena", 1 - salida * 0.08);
+    impresora.style.setProperty("--opacidad-escena", 1 - salida * 0.4);
+}
+
+function actualizarDesplazamiento() {
+    cuadroScroll = null;
+    cabecera.classList.toggle("header-compacto", window.scrollY > 24);
+    marcarSeccionActual();
+    // Los elementos que saltaron por encima de la pantalla pueden no cruzar el umbral.
+    revelarHasta(16);
+    actualizarParallax();
+}
+
+function pedirCuadroScroll() {
+    if (cuadroScroll === null) {
+        cuadroScroll = requestAnimationFrame(actualizarDesplazamiento);
+    }
+}
+
+window.addEventListener("scroll", pedirCuadroScroll, { passive: true });
+window.addEventListener("resize", pedirCuadroScroll);
+window.addEventListener("load", pedirCuadroScroll);
+reducirMovimiento.addEventListener("change", pedirCuadroScroll);
+pedirCuadroScroll();
+
+function permiteImpresora3D() {
+    return !reducirMovimiento.matches && !navigator.connection?.saveData
+        && !(navigator.deviceMemory <= 2) && !(navigator.hardwareConcurrency <= 2);
+}
+
+function mostrarRespaldo(motivo) {
+    impresora3D?.dispose();
+    impresora3D = null;
+    impresora.classList.remove("modo-3d");
+    if (arrastre && impresora.hasPointerCapture(arrastre.id)) {
+        impresora.releasePointerCapture(arrastre.id);
+    }
+    arrastre = null;
+    volverAlCentro();
+    impresora.classList.remove("arrastrando", "girada");
+    impresora.removeAttribute("tabindex");
+    impresora.removeAttribute("aria-roledescription");
+    impresora.removeAttribute("aria-label");
+    impresora.removeAttribute("role");
+    impresora.querySelector(".impresora-fija").removeAttribute("aria-hidden");
+    if (motivo) {
+        console.warn(`Impresora 3D: ${motivo}. Se muestra la imagen fija.`);
+    }
+}
+
+async function cargarImpresora3D() {
+    if (!permiteImpresora3D()) {
+        return;
+    }
+
+    const canvas = document.createElement("canvas");
+    let contexto;
+    try {
+        contexto = canvas.getContext("webgl2", { antialias: true, alpha: false });
+        if (!contexto) {
+            return;
+        }
+
+        const { iniciarImpresora3D } = await import("./impresora3d.js");
+        if (!permiteImpresora3D()) {
+            contexto.getExtension("WEBGL_lose_context")?.loseContext();
+            return;
+        }
+
+        impresora3D = iniciarImpresora3D(impresora, {
+            canvas,
+            contexto,
+            obtenerGiro: () => ({ giro, inclinacion, manual: arrastre !== null || giroConTeclado }),
+            get color() { return colorFilamento(); },
+            alCambiarColor(avisar) {
+                avisarColor = avisar;
+                return () => { avisarColor = undefined; };
+            },
+            alContar: mostrarContador,
+            alPrimerCuadro() {
+                impresora.classList.add("modo-3d");
+                impresora.setAttribute("role", "group");
+                impresora.setAttribute("tabindex", "0");
+                impresora.setAttribute("aria-roledescription", "impresora 3D interactiva");
+                impresora.setAttribute("aria-label", "Impresora 3D imprimiendo ZUNOX 3D y el logo. Arrastrala o usá las flechas para girarla.");
+                impresora.querySelector(".impresora-fija").setAttribute("aria-hidden", "true");
+            },
+            alFallar: mostrarRespaldo
+        });
+        if (!permiteImpresora3D()) {
+            mostrarRespaldo();
+        }
+    } catch {
+        if (contexto && !contexto.isContextLost()) {
+            contexto.getExtension("WEBGL_lose_context")?.loseContext();
+        }
+        mostrarRespaldo("falló la carga");
+    }
+}
+
+function programarImpresora3D() {
+    if (!permiteImpresora3D() || !("IntersectionObserver" in window)) {
+        return;
+    }
+    const cercania = new IntersectionObserver(([entrada]) => {
+        if (!entrada.isIntersecting) {
+            return;
+        }
+        cercania.disconnect();
+        if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(cargarImpresora3D);
+        } else {
+            setTimeout(cargarImpresora3D, 600);
+        }
+    }, { rootMargin: "200px" });
+    cercania.observe(impresora);
+}
+
+if (document.readyState === "complete") {
+    programarImpresora3D();
+} else {
+    window.addEventListener("load", programarImpresora3D, { once: true });
+}
+
+function comprobarPreferencias3D() {
+    if (impresora3D && !permiteImpresora3D()) {
+        mostrarRespaldo();
+    }
+}
+
+reducirMovimiento.addEventListener("change", comprobarPreferencias3D);
+navigator.connection?.addEventListener?.("change", comprobarPreferencias3D);

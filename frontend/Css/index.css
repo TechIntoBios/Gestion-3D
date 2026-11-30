@@ -1,10 +1,16 @@
+@font-face {
+    font-family: "Space Grotesk";
+    src: url("../Fuentes/space-grotesk-latin-700-normal.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+}
+
 :root {
     /* Fondos */
     --bg_primary: #080B10;
     --bg_text: #080D13;
     --bg_card: #10161E;
     --bg_card_secondary: #0C1219;
-    --bg_card_alt: #051014;
 
     /* Colores principales */
     --primary: #25333F;
@@ -14,6 +20,7 @@
 
     /* Texto y acentos */
     --text_main: #00E5FF;
+    --acento: var(--text_main);
 
     /* Estados y botones */
     --status_pending: #F6C453;
@@ -29,36 +36,7 @@
 
 :root {
     --fuente: Arial, Helvetica, sans-serif;
-
-    /* Impresora 3D del hero */
-    --impresora-fondo-alto: #0A1118;
-    --impresora-fondo-bajo: #070B10;
-    --impresora-brillo: rgba(0, 229, 255, 0.10);
-    --cama: #111A23;
-    --cama-borde: #34495C;
-    --cama-reflejo: rgba(255, 255, 255, 0.06);
-    --cama-reflejo-suave: rgba(255, 255, 255, 0.03);
-    --cama-grilla: rgba(0, 229, 255, 0.06);
-    --cama-marco: rgba(8, 12, 17, 0.55);
-    --cama-canto-alto: #3E556A;
-    --cama-canto-bajo: #1C2833;
-    --sombra-pieza: rgba(0, 0, 0, 0.55);
-    --pieza-terminada: #A6F7FF;
-    --metal-oscuro: #22313F;
-    --metal-medio: #4A6378;
-    --metal-sombra: #2A3B4B;
-    --metal-base: #26364A;
-    --metal-claro: #6A8297;
-    --metal-barra: #34485B;
-    --soporte: #2B3B4A;
-    --cabezal-alto: #2E4050;
-    --cabezal-bajo: #1A2530;
-    --aspa-oscura: #12202B;
-    --aspa-clara: #3A5163;
-    --boquilla-alta: #B7C2CC;
-    --boquilla-baja: #8A6A3A;
-    --boquilla-caliente: #FFB35C;
-    --filamento: rgba(220, 235, 245, 0.35);
+    --fuente-titulos: "Space Grotesk", var(--fuente);
 
     /* Círculo "Color a elección" */
     --arcoiris-1: #FF3B3B;
@@ -123,6 +101,14 @@ a {
 
 h1,
 h2,
+h3,
+.marca b,
+.mosaico-nombre {
+    font-family: var(--fuente-titulos);
+}
+
+h1,
+h2,
 h3 {
     overflow-wrap: break-word;
     min-width: 0;
@@ -139,6 +125,7 @@ h3 {
     left: 8px;
     top: -60px;
     z-index: 30;
+    min-height: 44px;
     padding: 12px 16px;
     border-radius: var(--radius-text);
     background-color: var(--text_main);
@@ -161,7 +148,7 @@ header {
     justify-content: space-between;
     align-items: center;
     height: 60px;
-    padding: 0 12px;
+    padding-inline: clamp(16px, 4vw, 48px);
     background-color: var(--bg_card);
     border-bottom: 1px solid var(--primary);
 }
@@ -170,6 +157,8 @@ header {
     display: flex;
     align-items: center;
     gap: 8px;
+    width: fit-content;
+    min-height: 44px;
     text-decoration: none;
     color: var(--primary_hover);
 }
@@ -261,7 +250,8 @@ header {
 }
 
 .item-menu:hover,
-.item-menu:focus-visible {
+.item-menu:focus-visible,
+.item-menu[aria-current="true"] {
     background-color: var(--primary);
 }
 
@@ -287,6 +277,7 @@ section {
 
 h2 {
     margin-bottom: 8px;
+    letter-spacing: -0.02em;
     font-size: 24px;
     line-height: 1.2;
     font-weight: 700;
@@ -325,6 +316,10 @@ h3 {
     transition: opacity 0.2s, transform 0.1s, border-color 0.2s;
 }
 
+.consulta-header {
+    display: none;
+}
+
 .btn-principal {
     border: none;
     background-color: var(--text_main);
@@ -342,7 +337,7 @@ h3 {
 }
 
 .btn-secundario:hover {
-    border-color: var(--text_main);
+    border-color: var(--acento);
 }
 
 .btn-principal:active,
@@ -367,70 +362,33 @@ h3 {
     margin-top: 16px;
 }
 
-/* Ángulos de la cámara. Registrados con @property para que puedan transicionar
-   (volver suave al soltar) y animarse (el vaivén en reposo). */
-@property --girar {
-    syntax: "<angle>";
-    inherits: true;
-    initial-value: 0deg;
-}
-
-@property --inclinar {
-    syntax: "<angle>";
-    inherits: true;
-    initial-value: 0deg;
-}
-
-@property --vaiven {
-    syntax: "<angle>";
-    inherits: true;
-    initial-value: 0deg;
-}
-
 .impresora {
-    --color-filamento: var(--filamento-cian);
     position: relative;
     flex: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
     min-height: 390px;
     margin: 0 -16px 20px -16px;
-    touch-action: pan-y;
-    cursor: grab;
     user-select: none;
     -webkit-user-select: none;
-    transition: --girar 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), --inclinar 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-    animation: vaiven 10s ease-in-out infinite alternate;
     border-top: 1px solid var(--primary);
     border-bottom: 1px solid var(--primary);
-    background:
-        radial-gradient(ellipse at 50% 45%, var(--impresora-brillo), transparent 60%),
-        linear-gradient(180deg, var(--impresora-fondo-alto), var(--bg_card_secondary) 55%, var(--impresora-fondo-bajo));
+    background: var(--bg_card_secondary);
     overflow: hidden;
 }
 
-/* Mientras se arrastra: sin transición (sigue al dedo) y sin vaivén */
-.impresora.arrastrando {
-    cursor: grabbing;
-    transition: none;
-    animation-play-state: paused;
+.impresora.modo-3d {
+    touch-action: pan-y;
+    cursor: grab;
 }
 
-.impresora.pausada {
-    animation-play-state: paused;
+.impresora.modo-3d.arrastrando {
+    cursor: grabbing;
 }
 
 .impresora:focus-visible {
     outline-offset: -4px;
-}
-
-@keyframes vaiven {
-    from {
-        --vaiven: -7deg;
-    }
-
-    to {
-        --vaiven: 7deg;
-    }
 }
 
 /* Pista de que se puede girar; se va después del primer arrastre */
@@ -442,13 +400,16 @@ h3 {
     display: none;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
-    color: var(--header_bg);
+    padding: 5px 9px;
+    border-radius: 999px;
+    background-color: rgba(8, 11, 16, 0.76);
+    font-size: 15px;
+    color: var(--primary_hover);
     pointer-events: none;
     transition: opacity 0.4s ease;
 }
 
-.js .pista-girar {
+.modo-3d .pista-girar {
     display: flex;
 }
 
@@ -466,12 +427,21 @@ h3 {
     opacity: 0;
 }
 
+.contador-capas {
+    grid-row: 2;
+    visibility: hidden;
+    margin-bottom: 8px;
+    color: var(--header_bg);
+    font: 15px/20px var(--fuente);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    pointer-events: none;
+}
+
 /* Fila de colores de filamento, abajo de la escena */
 .colores-filamento {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 12px;
+    grid-row: 3;
+    margin-bottom: 12px;
     z-index: 1;
     display: none;
     flex-direction: column;
@@ -485,7 +455,8 @@ h3 {
 }
 
 .colores-filamento-texto {
-    font-size: 14px;
+    font-size: 15px;
+    line-height: 20px;
     color: var(--header_bg);
 }
 
@@ -556,262 +527,76 @@ h3 {
     --muestra: var(--filamento-blanco);
 }
 
-/* La cámara: mira la cama desde arriba y en diagonal */
-.escena {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    perspective: 950px;
-    perspective-origin: 50% 15%;
+.modo-3d .contador-capas {
+    visibility: visible;
 }
 
-/* Cama caliente: chapa texturada con borde y grosor */
-.cama {
-    position: relative;
-    width: 300px;
-    height: 190px;
-    transform-style: preserve-3d;
-    /* La posición original más lo que gira el usuario y el vaivén en reposo */
-    transform: translateY(26px) rotateX(calc(57deg + var(--inclinar))) rotateZ(calc(-15deg + var(--girar) + var(--vaiven)));
-    border: 1px solid var(--cama-borde);
-    border-radius: 8px;
-    background-color: var(--cama);
-    background-image:
-        linear-gradient(115deg, var(--cama-reflejo), transparent 40%, var(--cama-reflejo-suave) 70%, transparent),
-        linear-gradient(var(--cama-grilla) 1px, transparent 1px),
-        linear-gradient(90deg, var(--cama-grilla) 1px, transparent 1px);
-    background-size: 100% 100%, 15px 15px, 15px 15px;
-    box-shadow: inset 0 0 0 6px var(--cama-marco);
-}
-
-/* Canto de adelante de la cama (baja hacia el eje Z negativo) */
-.cama::after {
-    content: "";
+.impresora-fija,
+.lienzo-impresora {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 8px;
-    border-radius: 0 0 6px 6px;
-    background: linear-gradient(180deg, var(--cama-canto-alto), var(--cama-canto-bajo));
-    transform-origin: bottom center;
-    transform: rotateX(90deg);
-}
-
-/* Sombra de la pieza sobre la cama */
-.sombra-pieza {
-    position: absolute;
-    left: 15%;
-    right: 15%;
-    top: 30%;
-    bottom: 22%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--sombra-pieza), transparent);
-    transform: translate(10px, 6px);
-}
-
-/* Las piezas: una copia por capa, cada una un poco más arriba (eje Z) */
-.pieza {
-    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
     inset: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transform-style: preserve-3d;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
-.capa {
-    position: absolute;
-    font-size: 44px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    line-height: 1;
-    white-space: nowrap;
-    color: var(--pieza-terminada);
-    transform: translateZ(calc(var(--i, 23) * 1.2px));
-    backface-visibility: hidden;
+.impresora-fija {
+    object-fit: cover;
 }
 
-.capa-logo {
-    width: 130px;
-    height: 130px;
+.lienzo-impresora {
+    scale: var(--escala-escena, 1);
+    opacity: 0;
+    transition: opacity 400ms ease;
 }
 
-/* Columnas del eje Z y travesaño de arriba */
-.poste {
-    position: absolute;
-    bottom: calc(50% + 24px);
-    width: 9px;
-    height: 150px;
-    border-radius: 3px;
-    background: linear-gradient(90deg, var(--metal-oscuro), var(--metal-medio) 45%, var(--metal-sombra));
-    transform-origin: bottom center;
-    transform: rotateX(-90deg);
+.modo-3d .impresora-fija {
+    visibility: hidden;
+    transition: visibility 0s 400ms;
 }
 
-.poste-izq {
-    left: -6px;
-}
-
-.poste-der {
-    right: -6px;
-}
-
-.travesano {
-    position: absolute;
-    left: -8px;
-    right: -8px;
-    bottom: calc(50% + 21px);
-    height: 9px;
-    border-radius: 3px;
-    background: linear-gradient(180deg, var(--metal-medio), var(--metal-base));
-    transform: translateZ(150px);
-}
-
-/* Pórtico: el eje X que sube una capa por vez */
-.portico {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 50%;
-    height: 0;
-    transform-style: preserve-3d;
-    transform: translateZ(40px);
-}
-
-.barra {
-    position: absolute;
-    left: -6px;
-    right: -6px;
-    bottom: 26px;
-    height: 8px;
-    border-radius: 3px;
-    background: linear-gradient(180deg, var(--metal-claro), var(--metal-barra));
-    transform-origin: bottom center;
-    transform: translateY(-24px) rotateX(-90deg);
-}
-
-.carro {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 0;
-    height: 0;
-    transform-style: preserve-3d;
-    transform: translateX(150px);
-}
-
-/* Soporte que une el cabezal con la barra (va acostado, hacia atrás) */
-.carro::before {
-    content: "";
-    position: absolute;
-    left: -8px;
-    bottom: 0;
-    width: 16px;
-    height: 24px;
-    background-color: var(--soporte);
-    transform: translateZ(30px);
-}
-
-/* Cabezal: hotend con ventilador, LED y boquilla caliente */
-.cabezal {
-    position: absolute;
-    left: -16px;
-    bottom: 0;
-    width: 32px;
-    height: 44px;
-    transform-origin: bottom center;
-    transform: rotateX(-90deg);
-}
-
-.cabezal::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 10px 0;
-    border-radius: 5px 5px 3px 3px;
-    border: 1px solid var(--cama-canto-alto);
-    background:
-        linear-gradient(var(--text_main), var(--text_main)) 4px 4px / 8px 2px no-repeat,
-        linear-gradient(180deg, var(--cabezal-alto), var(--cabezal-bajo));
-}
-
-.ventilador {
-    position: absolute;
-    left: 7px;
-    top: 9px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 1px solid var(--metal-medio);
-    background: repeating-conic-gradient(var(--aspa-oscura) 0 30deg, var(--aspa-clara) 30deg 60deg);
-    animation: girar 0.4s linear infinite;
-}
-
-/* Boquilla: bloque calefactor + punta con brillo naranja */
-.boquilla {
-    position: absolute;
-    left: 10px;
-    bottom: 0;
-    width: 12px;
-    height: 10px;
-    background: linear-gradient(180deg, var(--boquilla-alta), var(--boquilla-baja));
-    clip-path: polygon(0 0, 100% 0, 65% 100%, 35% 100%);
-}
-
-.boquilla::after {
-    content: "";
-    position: absolute;
-    left: 4px;
-    bottom: 0;
-    width: 4px;
-    height: 3px;
-    border-radius: 50%;
-    background-color: var(--boquilla-caliente);
-}
-
-/* Tubo del filamento que sale del cabezal hacia arriba */
-.tubo {
-    position: absolute;
-    left: 0;
-    bottom: 34px;
-    width: 46px;
-    height: 70px;
-    /* Tubo translúcido con el filamento del color elegido adentro */
-    border-top: 3px solid color-mix(in srgb, var(--color-filamento) 55%, var(--filamento));
-    border-left: 3px solid color-mix(in srgb, var(--color-filamento) 55%, var(--filamento));
-    border-top-left-radius: 46px;
-    transform-origin: bottom left;
-    transform: rotateX(-90deg);
-}
-
-.impresora.pausada .ventilador {
-    animation-play-state: paused;
-}
-
-@keyframes girar {
-    to {
-        transform: rotate(1turn);
-    }
+.modo-3d .lienzo-impresora {
+    opacity: var(--opacidad-escena, 1);
 }
 
 .titulo-hero {
     margin-bottom: 12px;
+    letter-spacing: -0.02em;
     font-size: 32px;
     line-height: 1.15;
     font-weight: 700;
     color: var(--primary_hover);
 }
 
-.titulo-hero-marca {
+.renglon,
+.renglon > span {
     display: block;
+}
+
+.renglon {
+    overflow: hidden;
+}
+
+.titulo-hero-marca {
     margin-bottom: 8px;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.3;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0;
     text-transform: uppercase;
-    color: var(--text_main);
+    color: var(--acento);
+}
+
+.acento-hero {
+    color: var(--acento);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .acento-hero {
+        transition: color 400ms;
+    }
 }
 
 @media (min-width: 1024px) {
@@ -834,6 +619,43 @@ h3 {
     gap: 12px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    html.js .renglon > span {
+        animation: entrar-renglon 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    html.js .renglon:nth-child(2) > span {
+        animation-delay: 120ms;
+    }
+
+    html.js .renglon:nth-child(3) > span {
+        animation-delay: 240ms;
+    }
+
+    html.js .texto-hero,
+    html.js .acciones-hero {
+        animation: entrar-hero 450ms cubic-bezier(0.2, 0.7, 0.2, 1) 360ms both;
+    }
+
+    html.js .acciones-hero {
+        animation-delay: 480ms;
+    }
+
+    html.js .acciones-hero:focus-within {
+        animation: none;
+    }
+}
+
+@keyframes entrar-renglon {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+@keyframes entrar-hero {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 /* ===== Nosotros ===== */
 
 .lista-destacados {
@@ -851,7 +673,7 @@ h3 {
 
 .lista-destacados p {
     margin-top: 4px;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.5;
     color: var(--header_bg);
 }
@@ -896,16 +718,12 @@ h3 {
     border: 1px solid var(--primary);
     border-radius: var(--radius);
     background-color: var(--bg_card);
-    transition: border-color 0.2s, transform 0.1s;
+    transition: border-color 200ms, translate 250ms, scale 250ms;
 }
 
 .mosaico:hover,
 .mosaico:has(:focus-visible) {
     border-color: var(--text_main);
-}
-
-.mosaico:active {
-    transform: scale(0.98);
 }
 
 .mosaico-boton {
@@ -923,7 +741,42 @@ h3 {
 }
 
 .mosaico-boton:focus-visible {
-    outline: none;
+    position: relative;
+    outline-offset: -3px;
+    z-index: 1;
+}
+
+.marco-galeria {
+    display: block;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mosaico:active {
+        scale: 0.98;
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .mosaico-boton .galeria {
+        transition: scale 250ms;
+    }
+
+    .mosaico-icono {
+        transition: rotate 250ms;
+    }
+
+    .mosaico:has(.mosaico-boton:is(:hover, :focus-visible)) {
+        translate: 0 -4px;
+    }
+
+    .mosaico-boton:is(:hover, :focus-visible) .galeria {
+        scale: 1.04;
+    }
+
+    .mosaico-boton:is(:hover, :focus-visible) .mosaico-icono {
+        rotate: 90deg;
+    }
 }
 
 /* Lugar de la foto (cuadrado, para que entren bien las fotos verticales y las horizontales).
@@ -935,7 +788,7 @@ h3 {
     aspect-ratio: 1 / 1;
     object-fit: cover;
     background:
-        repeating-linear-gradient(0deg, var(--cama-grilla) 0 2px, transparent 2px 6px),
+        repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.06) 0 2px, transparent 2px 6px),
         radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--text_main) 18%, transparent), transparent 60%),
         var(--bg_card_secondary);
     border-bottom: 1px solid var(--primary);
@@ -946,6 +799,36 @@ h3 {
 .galeria {
     position: relative;
     overflow: hidden;
+}
+
+.puntos-galeria {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 999px;
+    background-color: rgba(8, 11, 16, 0.92);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.puntos-galeria > span {
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--header_bg);
+    border-radius: 50%;
+}
+
+.puntos-galeria > .activo {
+    border-color: var(--primary_light);
+    background-color: var(--primary_light);
+}
+
+.panel-cuerpo .puntos-galeria {
+    display: none;
 }
 
 .galeria img {
@@ -1015,8 +898,16 @@ h3 {
 /* En celulares muy angostos (320px) "Pochocleras" no entra junto al ícono: se achica un poco el aire */
 @media (max-width: 359px) {
     .mosaico-nombre {
-        gap: 6px;
-        padding: 12px 10px;
+        gap: 4px;
+        padding: 12px 6px;
+        font-size: 15px;
+    }
+
+    .mosaico-nombre .mosaico-icono {
+        flex-basis: 16px;
+        width: 16px;
+        height: 16px;
+        padding: 2px;
     }
 }
 
@@ -1029,7 +920,7 @@ h3 {
     padding: 0 12px 12px 12px;
 }
 
-.js .mosaico-detalle {
+html.js .catalogo-activo .mosaico-detalle {
     display: none;
 }
 
@@ -1060,7 +951,7 @@ h3 {
 }
 
 .mosaico-medida span {
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.4;
     color: var(--header_bg);
 }
@@ -1163,7 +1054,7 @@ h3 {
 /* ===== Datos de la categoría ===== */
 
 .dato {
-    font-size: 14px;
+    font-size: 15px;
     color: var(--primary_hover);
 }
 
@@ -1186,7 +1077,7 @@ h3 {
     padding: 4px 12px 4px 4px;
     border: 1px solid var(--primary);
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--primary_hover);
 }
@@ -1251,7 +1142,7 @@ h3 {
 }
 
 .campo label {
-    font-size: 14px;
+    font-size: 15px;
     color: var(--primary_hover);
 }
 
@@ -1306,10 +1197,23 @@ h3 {
     resize: vertical;
 }
 
-.formulario .btn-principal img {
-    filter: brightness(0);
+.formulario .btn-secundario img {
     width: 20px;
     height: 20px;
+}
+
+.confirmacion-consulta {
+    margin-top: -16px;
+    color: var(--acento);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.confirmacion-consulta:not(:empty) {
+    margin-top: -8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-text);
+    background-color: var(--bg_primary);
 }
 
 /* ===== Footer ===== */
@@ -1322,12 +1226,6 @@ h3 {
     border-top: 1px solid var(--primary);
 }
 
-.pie-lema {
-    margin-top: 8px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--header_bg);
-}
 
 .pie-titulo {
     margin-bottom: 12px;
@@ -1395,7 +1293,7 @@ h3 {
 }
 
 .legal p {
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.5;
     color: var(--header_bg);
 }
@@ -1435,6 +1333,38 @@ h3 {
     transform: scale(0.95);
 }
 
+/* Las secciones que ya se leyeron quedan visibles al volver a subir. */
+@media (prefers-reduced-motion: no-preference) {
+    html.js .revelar.visible {
+        transition: opacity 450ms cubic-bezier(0.2, 0.7, 0.2, 1),
+            transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    html.js .revelar:not(.visible, :focus-within) {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    html.js .revelar:focus-within {
+        transition: none;
+    }
+
+    html.js .mosaico.revelar.visible {
+        transition: opacity 450ms cubic-bezier(0.2, 0.7, 0.2, 1),
+            transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1),
+            border-color 200ms, translate 250ms, scale 250ms;
+    }
+
+    html.js .mosaico.revelar.visible:not(:focus-within) {
+        --demora: calc(var(--i, 0) * 40ms);
+        transition-delay: var(--demora), var(--demora), 0s, 0s, 0s;
+    }
+
+    html.js .mosaico.revelar.visible:focus-within {
+        transition-duration: 0s, 0s, 200ms, 250ms, 250ms;
+    }
+}
+
 /* ===== Menos movimiento ===== */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1445,17 +1375,10 @@ h3 {
     *,
     *::before,
     *::after {
-        transition-duration: 0.01ms !important;
+        transition-duration: 0s !important;
+        transition-delay: 0s !important;
     }
 
-    .ventilador,
-    .impresora {
-        animation: none;
-    }
-
-    .impresora {
-        transition: none;
-    }
 
     .panel-categoria,
     .panel-categoria:not([open]),
@@ -1491,11 +1414,6 @@ h3 {
         max-width: none;
     }
 
-    /* El header ocupa todo el ancho, pero su contenido se alinea con el de la página */
-    header {
-        padding: 0 max(var(--margen-lateral), calc((100% - var(--ancho-contenido)) / 2));
-    }
-
     section {
         width: min(100% - 2 * var(--margen-lateral), var(--ancho-contenido));
         margin: 24px auto;
@@ -1522,12 +1440,13 @@ h3 {
         border-radius: var(--radius);
     }
 
-    .cama {
-        scale: 1.3;
-    }
 
     .titulo-hero {
         font-size: 48px;
+    }
+
+    .titulo-hero-marca {
+        letter-spacing: 0.08em;
     }
 
     .texto-hero {
@@ -1569,7 +1488,7 @@ h3 {
     }
 
     /* Contacto: nombre y apellido ya entran cómodos lado a lado; el botón no ocupa todo el ancho */
-    .formulario .btn-principal {
+    .formulario .btn-secundario {
         width: auto;
         align-self: flex-start;
         padding: 0 32px;
@@ -1597,6 +1516,23 @@ h3 {
 
     header {
         height: 72px;
+        margin-bottom: 0;
+        gap: 24px;
+        transition: height 200ms, margin-bottom 200ms;
+    }
+
+    /* Conserva el espacio del header en el flujo al achicarlo. */
+    header.header-compacto {
+        height: 60px;
+        margin-bottom: 12px;
+    }
+
+    .consulta-header {
+        display: flex;
+        width: auto;
+        height: 44px;
+        padding-inline: 16px;
+        font-size: 15px;
     }
 
     section {
@@ -1605,6 +1541,10 @@ h3 {
     }
 
     /* El menú hamburguesa se convierte en links dentro del header */
+    .menu-opciones {
+        margin-inline-start: auto;
+    }
+
     .btn-hamburguesa {
         display: none;
     }
@@ -1622,7 +1562,20 @@ h3 {
     }
 
     .item-menu {
+        position: relative;
         padding: 0 16px;
+    }
+
+    .item-menu[aria-current="true"]:not(:hover, :focus-visible) {
+        background-color: transparent;
+    }
+
+    .item-menu[aria-current="true"]::after {
+        content: "";
+        position: absolute;
+        inset: auto 16px 4px;
+        height: 2px;
+        background-color: var(--text_main);
     }
 
     /* Hero en dos columnas: el texto a la izquierda, la impresora grande a la derecha.
@@ -1638,20 +1591,37 @@ h3 {
     }
 
     .impresora {
+        display: flex;
         grid-column: 2;
         grid-row: 1 / -1;
         min-height: 560px;
         margin: 0;
     }
 
-    .cama {
-        scale: 1.45;
+
+    .impresora-fija,
+    .lienzo-impresora {
+        bottom: 112px;
+        height: calc(100% - 112px);
     }
+
+    .contador-capas {
+        position: absolute;
+        inset: auto 0 88px;
+        margin-bottom: 0;
+    }
+
+    .colores-filamento {
+        position: absolute;
+        inset: auto 0 12px;
+        margin-bottom: 0;
+    }
+
 
     .titulo-hero {
         grid-column: 1;
         grid-row: 2;
-        font-size: 60px;
+        font-size: clamp(54px, 5.4vw, 60px);
         line-height: 1.05;
     }
 
@@ -1803,9 +1773,6 @@ h3 {
         min-height: 640px;
     }
 
-    .cama {
-        scale: 1.7;
-    }
 
     .titulo-hero {
         font-size: 72px;
@@ -1834,9 +1801,6 @@ h3 {
         min-height: 720px;
     }
 
-    .cama {
-        scale: 1.95;
-    }
 
     .titulo-hero {
         font-size: 80px;
@@ -1891,6 +1855,12 @@ h3 {
 .legal a {
     color: var(--primary_hover);
     text-underline-offset: 3px;
+}
+
+.legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
 }
 
 /* ===== Página 404 ===== */

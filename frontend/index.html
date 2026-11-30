@@ -29,6 +29,7 @@
     <meta name="twitter:description" content="Máscaras, figuras, vasos, llaveros y piezas funcionales impresas en 3D, en el color que elijas.">
     <meta name="twitter:image" content="https://zunox3d.com.ar/imagenes/og-zunox3d.png">
     <meta name="twitter:image:alt" content="Logo de ZUNOX 3D con el texto Impresión 3D a medida">
+    <link rel="preload" href="Fuentes/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="Css/index.css">
     <script src="JavaScript/js-activo.js"></script>
     <script type="application/ld+json">
@@ -94,38 +95,20 @@
                 <a href="#contacto" class="item-menu">Contacto</a>
             </nav>
         </div>
+        <a href="#contacto" class="btn-secundario consulta-header">Hacer una consulta</a>
     </header>
 
     <main>
         <section id="inicio" class="seccion-hero">
-            <div class="impresora" role="group" aria-roledescription="impresora 3D interactiva"
-                aria-label="Impresora 3D imprimiendo ZUNOX 3D y el logo. Arrastrala o usá las flechas para girarla." tabindex="0">
+            <div class="impresora">
                 <p class="pista-girar" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4" /></svg>
                     Arrastrá para girarla
                 </p>
-                <div class="escena" aria-hidden="true">
-                    <div class="cama">
-                        <div class="sombra-pieza"></div>
-                        <div id="pieza-nombre" class="pieza">
-                            <span class="capa wordmark">ZUNOX 3D</span>
-                        </div>
-                        <div id="pieza-logo" class="pieza"></div>
-                        <div class="poste poste-izq"></div>
-                        <div class="poste poste-der"></div>
-                        <div class="travesano"></div>
-                        <div id="portico" class="portico">
-                            <div class="barra"></div>
-                            <div id="carro" class="carro">
-                                <div class="tubo"></div>
-                                <div class="cabezal">
-                                    <span class="ventilador"></span>
-                                    <span class="boquilla"></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <img class="impresora-fija" src="imagenes/impresora-3d.webp" width="1200" height="900"
+                    alt="Impresora 3D imprimiendo el nombre ZUNOX 3D" fetchpriority="high">
+
+                <p class="contador-capas" aria-hidden="true">Capa <span>0</span> / 24</p>
 
                 <div class="colores-filamento" role="group" aria-labelledby="txt-color-filamento">
                     <p id="txt-color-filamento" class="colores-filamento-texto">Probá otro color de filamento</p>
@@ -140,11 +123,15 @@
                 </div>
             </div>
 
-            <h1 class="titulo-hero"><span class="titulo-hero-marca">ZUNOX 3D · Impresión 3D a medida</span> Tus ideas, capa por capa.</h1>
+            <h1 class="titulo-hero">
+                <span class="renglon"><span class="titulo-hero-marca">ZUNOX 3D · Impresión 3D a medida</span></span>
+                <span class="renglon"><span>Tus ideas,</span></span>
+                <span class="renglon"><span class="acento-hero">capa por capa.</span></span>
+            </h1>
             <p class="texto-hero">Imprimimos en 3D lo que imaginás, en el color que elijas.</p>
             <div class="acciones-hero">
-                <a href="#catalogo" class="btn-principal">Ver catálogo</a>
-                <a href="#contacto" class="btn-secundario">Hacer una consulta</a>
+                <a href="#contacto" class="btn-principal">Hacer una consulta</a>
+                <a href="#catalogo" class="btn-secundario">Ver catálogo</a>
             </div>
         </section>
 
@@ -190,13 +177,15 @@
             <ul class="lista-categorias">
                 <li class="mosaico" id="categoria-mascaras">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/mascara1.webp" class="activa" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/mascara2.webp" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/mascara3.webp" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/mascara4.webp" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/mascara5.webp" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/mascara6.webp" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/mascara1.webp" width="822" height="900" class="activa" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/mascara2.webp" width="675" height="900" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/mascara3.webp" width="675" height="900" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/mascara4.webp" width="699" height="900" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/mascara5.webp" width="900" height="822" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/mascara6.webp" width="675" height="900" alt="Máscara impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Máscaras <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -216,9 +205,11 @@
 
                 <li class="mosaico" id="categoria-navidad">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/navidad1.webp" class="activa" alt="Maceta navideña con el cinturón y las botas de Papá Noel, impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/navidad2.webp" class="foto-arriba" alt="Portarrollos de cocina navideño con la cara de un personaje verde, impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/navidad1.webp" width="900" height="900" class="activa" alt="Maceta navideña con el cinturón y las botas de Papá Noel, impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/navidad2.webp" width="675" height="900" class="foto-arriba" alt="Portarrollos de cocina navideño con la cara de un personaje verde, impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Navidad <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -238,8 +229,10 @@
 
                 <li class="mosaico" id="categoria-piezas-funcionales">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/piezafuncional1.webp" class="activa" alt="Pieza funcional impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/piezafuncional1.webp" width="900" height="675" class="activa" alt="Pieza funcional impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Piezas funcionales <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -259,8 +252,10 @@
 
                 <li class="mosaico" id="categoria-accesorios">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/accesorios1.webp" class="activa" alt="Accesorio impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/accesorios1.webp" width="900" height="900" class="activa" alt="Accesorio impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Accesorios <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -280,10 +275,12 @@
 
                 <li class="mosaico" id="categoria-vasos">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/vaso1.webp" class="activa" alt="Vaso personalizado impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/vaso2.webp" alt="Vaso personalizado impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/vaso3.webp" alt="Vaso personalizado impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/vaso1.webp" width="849" height="900" class="activa" alt="Vaso personalizado impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/vaso2.webp" width="817" height="900" alt="Vaso personalizado impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/vaso3.webp" width="675" height="900" alt="Vaso personalizado impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Vasos <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -303,9 +300,11 @@
 
                 <li class="mosaico" id="categoria-pochocleras">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/pochoclera1.webp" class="activa" alt="Pochoclera impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/pochoclera2.webp" alt="Pochoclera roja con forma de cabeza de superhéroe, impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/pochoclera1.webp" width="900" height="757" class="activa" alt="Pochoclera impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/pochoclera2.webp" width="675" height="900" alt="Pochoclera roja con forma de cabeza de superhéroe, impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Pochocleras <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -325,9 +324,11 @@
 
                 <li class="mosaico" id="categoria-figuras">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/figura1.webp" class="activa foto-arriba" alt="Figura de superhéroe rojo y amarillo impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
-                            <img src="imagenes/figura2.webp" class="foto-arriba" alt="Figura de superhéroe gris y negro con capa, impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/figura1.webp" width="675" height="900" class="activa foto-arriba" alt="Figura de superhéroe rojo y amarillo impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                                <img src="imagenes/figura2.webp" width="675" height="900" class="foto-arriba" alt="Figura de superhéroe gris y negro con capa, impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Figuras <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -347,8 +348,10 @@
 
                 <li class="mosaico" id="categoria-esculturas">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/esculturas1.webp" class="activa" alt="Escultura impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/esculturas1.webp" width="672" height="900" class="activa" alt="Escultura impresa en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Esculturas <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -368,8 +371,10 @@
 
                 <li class="mosaico" id="categoria-llaveros">
                     <button type="button" class="mosaico-boton" aria-haspopup="dialog">
-                        <span class="tarjeta-imagen galeria" aria-hidden="true">
-                            <img src="imagenes/llavero1.webp" class="activa" alt="Llavero impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                        <span class="marco-galeria">
+                            <span class="tarjeta-imagen galeria" aria-hidden="true">
+                                <img src="imagenes/llavero1.webp" width="900" height="900" class="activa" alt="Llavero impreso en 3D por ZUNOX 3D" loading="lazy" decoding="async">
+                            </span>
                         </span>
                         <span class="mosaico-nombre">Llaveros <svg class="mosaico-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></span>
                     </button>
@@ -446,10 +451,11 @@
                     <textarea id="txt-descripcion" name="descripcion" placeholder="Ej.: 2 vasos con nombre, en blanco y cian" maxlength="500" required></textarea>
                 </div>
 
-                <button type="submit" class="btn-principal">
+                <button type="submit" class="btn-secundario">
                     <img src="Iconos/whatsapp-icon.svg" alt="">
                     Consultar
                 </button>
+                <p id="confirmacion-consulta" class="confirmacion-consulta" role="status" aria-live="polite"></p>
             </form>
         </section>
     </main>
