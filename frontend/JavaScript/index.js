@@ -6,11 +6,10 @@ const MENSAJES = {
     flotante: "Hola ZUNOX 3D! Quería hacer una consulta.",
 
     formulario: "Hola ZUNOX 3D! Quería hacer una consulta.\n\n" +
-        "Nombre: {nombre} {apellido}\n" +
+        "Nombre: {nombre}\n" +
         "Mail: {correo}\n" +
         "Zona: {zona}\n" +
-        "Tipo de consulta: {tipo}\n\n" +
-        "{descripcion}"
+        "Tipo de consulta: {tipo}{descripcion}"
 };
 
 function linkWhatsapp(mensaje) {
@@ -184,58 +183,27 @@ formConsulta.addEventListener("submit", (evento) => {
     for (const clave in datos) {
         datos[clave] = datos[clave].trim();
     }
+    datos.nombre = [datos.nombre, datos.apellido].filter(Boolean).join(" ");
     datos.correo = datos.correo || "No indicado";
+    datos.descripcion = datos.descripcion ? `\n\n${datos.descripcion}` : "";
 
     window.open(linkWhatsapp(completar(MENSAJES.formulario, datos)), "_blank", "noopener");
     confirmacionConsulta.textContent = "Abrimos WhatsApp con tu mensaje listo. Solo te falta tocar enviar.";
-});
-
-const botonMenu = document.getElementById("btn-menu");
-const panelMenu = document.getElementById("panel-menu");
-
-function mostrarMenu(mostrar) {
-    panelMenu.hidden = !mostrar;
-    botonMenu.setAttribute("aria-expanded", String(mostrar));
-    botonMenu.setAttribute("aria-label", mostrar ? "Cerrar menú" : "Abrir menú");
-}
-
-botonMenu.addEventListener("click", (evento) => {
-    evento.stopPropagation();
-    mostrarMenu(panelMenu.hidden);
-});
-
-panelMenu.addEventListener("click", (evento) => {
-    if (evento.target.closest("a")) {
-        mostrarMenu(false);
-    }
-});
-
-document.addEventListener("click", (evento) => {
-    if (!panelMenu.hidden && !panelMenu.contains(evento.target)) {
-        mostrarMenu(false);
-    }
-});
-
-document.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape" && !panelMenu.hidden) {
-        mostrarMenu(false);
-        botonMenu.focus();
-    }
 });
 
 // ===== Header =====
 
 const cabecera = document.querySelector("header");
 const pantallaAncha = window.matchMedia("(min-width: 1024px)");
-const enlacesMenu = [...panelMenu.querySelectorAll(".item-menu")];
+const enlacesMenu = [...document.querySelectorAll("#panel-menu .item-menu")];
 const seccionesMenu = enlacesMenu.map((enlace) => document.querySelector(enlace.hash));
 let seccionActual = null;
+let destinoMenu = null;
+let esperaMenu = null;
+let limiteMenu;
 let observadorMenu;
 
-function marcarSeccionActual() {
-    const mitad = document.documentElement.clientHeight / 2;
-    const seccion = seccionesMenu.findLast((elemento) => elemento.getBoundingClientRect().top <= mitad)
-        ?? seccionesMenu[0];
+function marcarSeccionActual(seccion) {
     if (seccion === seccionActual) {
         return;
     }
@@ -249,25 +217,91 @@ function marcarSeccionActual() {
     });
 }
 
+function actualizarSeccionActual() {
+    if (destinoMenu) {
+        return;
+    }
+
+    const alto = document.documentElement.clientHeight;
+    const seccion = seccionesMenu.findLast((elemento) => elemento.getBoundingClientRect().top <= alto / 2)
+        ?? seccionesMenu[0];
+    marcarSeccionActual(seccion);
+}
+
+function retomarSeccionActual() {
+    clearTimeout(esperaMenu);
+    esperaMenu = null;
+    destinoMenu = null;
+    actualizarSeccionActual();
+}
+
+function esperarFinDesplazamiento() {
+    clearTimeout(esperaMenu);
+    esperaMenu = setTimeout(() => {
+        const destino = destinoMenu.getBoundingClientRect();
+        if (destino.top < document.documentElement.clientHeight
+            && destino.bottom > cabecera.getBoundingClientRect().bottom) {
+            esperaMenu = null;
+        } else if (performance.now() < limiteMenu) {
+            esperarFinDesplazamiento();
+        } else {
+            retomarSeccionActual();
+        }
+    }, Math.min(150, Math.max(0, limiteMenu - performance.now())));
+}
+
+enlacesMenu.forEach((enlace, indice) => {
+    enlace.addEventListener("click", (evento) => {
+        if (evento.defaultPrevented || evento.button !== 0 || evento.altKey
+            || evento.ctrlKey || evento.metaKey || evento.shiftKey) {
+            return;
+        }
+
+        destinoMenu = seccionesMenu[indice];
+        limiteMenu = performance.now() + 2000;
+        marcarSeccionActual(destinoMenu);
+        esperarFinDesplazamiento();
+    });
+});
+
+function interrumpirDesplazamientoMenu() {
+    if (esperaMenu !== null) {
+        window.scrollTo({ top: window.scrollY, behavior: "instant" });
+    }
+    if (destinoMenu) {
+        retomarSeccionActual();
+    }
+}
+
+window.addEventListener("wheel", (evento) => {
+    if (evento.deltaY !== 0 && !evento.ctrlKey) {
+        interrumpirDesplazamientoMenu();
+    }
+}, { passive: true });
+window.addEventListener("touchmove", interrumpirDesplazamientoMenu, { passive: true });
+
+const teclasDesplazamiento = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+window.addEventListener("keydown", (evento) => {
+    if (!evento.defaultPrevented && teclasDesplazamiento.includes(evento.key)
+        && !evento.target.closest("input, textarea, select, button, [contenteditable]")) {
+        interrumpirDesplazamientoMenu();
+    }
+});
+
 function observarSeccionActual() {
     if ("IntersectionObserver" in window) {
         observadorMenu?.disconnect();
         const alto = document.documentElement.clientHeight;
         const mitad = Math.floor(alto / 2);
         // Los márgenes en píxeles mantienen la franja centrada al cambiar el ancho.
-        observadorMenu = new IntersectionObserver(marcarSeccionActual, {
+        observadorMenu = new IntersectionObserver(actualizarSeccionActual, {
             rootMargin: `-${Math.max(0, mitad - 1)}px 0px -${Math.max(0, alto - mitad - 1)}px 0px`
         });
         seccionesMenu.forEach((seccion) => observadorMenu.observe(seccion));
     }
-    marcarSeccionActual();
+    actualizarSeccionActual();
 }
 
-pantallaAncha.addEventListener("change", (evento) => {
-    if (evento.matches) {
-        mostrarMenu(false);
-    }
-});
 window.addEventListener("resize", observarSeccionActual);
 observarSeccionActual();
 
@@ -489,7 +523,7 @@ function actualizarParallax() {
 function actualizarDesplazamiento() {
     cuadroScroll = null;
     cabecera.classList.toggle("header-compacto", window.scrollY > 24);
-    marcarSeccionActual();
+    actualizarSeccionActual();
     // Los elementos que saltaron por encima de la pantalla pueden no cruzar el umbral.
     revelarHasta(16);
     actualizarParallax();
@@ -501,7 +535,14 @@ function pedirCuadroScroll() {
     }
 }
 
-window.addEventListener("scroll", pedirCuadroScroll, { passive: true });
+window.addEventListener("scroll", () => {
+    if (esperaMenu !== null) {
+        esperarFinDesplazamiento();
+    } else {
+        destinoMenu = null;
+    }
+    pedirCuadroScroll();
+}, { passive: true });
 window.addEventListener("resize", pedirCuadroScroll);
 window.addEventListener("load", pedirCuadroScroll);
 reducirMovimiento.addEventListener("change", pedirCuadroScroll);
@@ -600,10 +641,78 @@ function programarImpresora3D() {
     cercania.observe(impresora);
 }
 
-if (document.readyState === "complete") {
-    programarImpresora3D();
+function programarImpresoraAlCargar() {
+    if (document.readyState === "complete") {
+        programarImpresora3D();
+    } else {
+        window.addEventListener("load", programarImpresora3D, { once: true });
+    }
+}
+
+function prepararIntro(intro) {
+    const clases = document.documentElement.classList;
+    const eventos = new AbortController();
+    const respaldo = setTimeout(terminarIntro, 6000);
+    let saltada = false;
+
+    function terminarIntro() {
+        clearTimeout(respaldo);
+        eventos.abort();
+        intro.remove();
+        programarImpresoraAlCargar();
+    }
+
+    function comprobarMovimiento() {
+        if (reducirMovimiento.matches) {
+            clases.remove("intro-activa");
+            terminarIntro();
+        }
+    }
+
+    function saltarIntro(evento) {
+        evento.preventDefault();
+        evento.stopImmediatePropagation();
+        if (saltada) {
+            return;
+        }
+
+        saltada = true;
+        if (!clases.contains("intro-lista")) {
+            intro.classList.add("intro-saltada-en-frio");
+        }
+        intro.getAnimations({ subtree: true }).forEach((animacion) => animacion.pause());
+        intro.animate([{ opacity: getComputedStyle(intro).opacity }, { opacity: 0 }], {
+            duration: 200,
+            fill: "forwards"
+        }).addEventListener("finish", terminarIntro, { signal: eventos.signal });
+
+        clases.add("intro-saltada", "intro-lista");
+        // Al cambiar la demora, volver al primer cuadro del hero para que entre desde ahora.
+        hero.getAnimations({ subtree: true }).forEach((animacion) => {
+            if (animacion.animationName === "entrar-renglon" || animacion.animationName === "entrar-hero") {
+                animacion.currentTime = 0;
+            }
+        });
+    }
+
+    const { signal } = eventos;
+    for (const tipo of ["pointerdown", "wheel", "touchmove", "keydown", "click"]) {
+        window.addEventListener(tipo, saltarIntro, { capture: true, passive: false, signal });
+    }
+    intro.addEventListener("animationend", (evento) => {
+        if (!saltada && evento.target === intro && evento.animationName === "intro-fin") {
+            terminarIntro();
+        }
+    }, { signal });
+    reducirMovimiento.addEventListener("change", comprobarMovimiento, { signal });
+    comprobarMovimiento();
+}
+
+const intro = document.querySelector("html.intro-activa .intro");
+if (intro) {
+    prepararIntro(intro);
 } else {
-    window.addEventListener("load", programarImpresora3D, { once: true });
+    programarImpresoraAlCargar();
 }
 
 function comprobarPreferencias3D() {
