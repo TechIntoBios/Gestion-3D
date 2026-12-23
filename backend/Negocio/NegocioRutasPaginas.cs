@@ -5,7 +5,8 @@ public static class NegocioRutasPaginas
     private static readonly Dictionary<string, string> ArchivoPorRuta = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/ingresar"] = "/login.html",
-        ["/pedidos"] = "/admin.html",
+        ["/pedidos"] = "/lista-pedidos.html",
+        ["/nuevo-pedido"] = "/admin.html",
         ["/productos"] = "/products.html",
         ["/seguimientos"] = "/tracking-admin.html",
         ["/seguimiento"] = "/tracking.html",
@@ -17,7 +18,7 @@ public static class NegocioRutasPaginas
             .Concat([new KeyValuePair<string, string>("/index.html", "/")])
             .ToDictionary(par => par.Key, par => par.Value, StringComparer.OrdinalIgnoreCase);
 
-    public static readonly string[] SinIndexar = ["/ingresar", "/pedidos", "/productos", "/seguimientos", "/seguimiento"];
+    public static readonly string[] SinIndexar = ["/ingresar", "/pedidos", "/nuevo-pedido", "/productos", "/seguimientos", "/seguimiento"];
 
     public static string? rutaNuevaDe(PathString ruta)
     {

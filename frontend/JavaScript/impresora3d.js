@@ -4,17 +4,21 @@ import { mergeGeometries } from "./three/BufferGeometryUtils.js";
 import { FORMAS_NOMBRE, FORMAS_LOGO } from "./three/formas-zunox.js";
 
 const FONDO = "#0a1018";
-const ALTO_CAPA = 0.22;
+const ALTO_SKIRT = 0.25;
 const ANCHO_NOMBRE = 167;
 const ANCHO_SKIRT = 0.6;
 const Z_BOQUILLA = 12;
 const CAPAS = 24;
-const DURACION = 34000;
-const INICIO = 0.02;
-const IMPRESION = 0.34;
-const RETIRO = 0.44;
-const FIN_RETIRO = 0.48;
-const TRANSICION_CAMARA = 1200 * DURACION / 26000;
+const CAPAS_MOVIL = 16;
+const DURACION = 32000;
+const TURNO = DURACION / 2;
+const INICIO = 900;
+const FIN_IMPRESION = 12560;
+const TIEMPO_IMPRESION = FIN_IMPRESION - INICIO;
+const FIN_ESTACIONAMIENTO = 13300;
+const RETIRO = 15150;
+const TRANSITO_FILAMENTO = 1000;
+const MUESTRAS_TUBO = 48;
 
 function azarSembrado(semilla) {
     return function siguiente() {
@@ -125,6 +129,18 @@ function crearModelo(escena, guardar, resolucion) {
     const negro = guardar(new THREE.MeshStandardMaterial({ color: 0x20262d, metalness: 0.6, roughness: 0.43 }));
     const ranura = guardar(new THREE.MeshStandardMaterial({ color: 0x080a0d, roughness: 0.76 }));
     const carcasa = guardar(new THREE.MeshStandardMaterial({ color: 0x21262b, roughness: 0.5 }));
+    const datosTubo = new Uint8Array(MUESTRAS_TUBO * 4);
+    const mapaTubo = guardar(new THREE.DataTexture(datosTubo, MUESTRAS_TUBO, 1));
+    carcasa.onBeforeCompile = (shader) => {
+        shader.uniforms.mapaFilamento = { value: mapaTubo };
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nattribute float tubo;\nvarying float vTubo;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTubo = tubo;");
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", "#include <common>\nuniform sampler2D mapaFilamento;\nvarying float vTubo;")
+            .replace("#include <color_fragment>", "#include <color_fragment>\n"
+                + "if (vTubo >= 1.0) diffuseColor.rgb = texture2D(mapaFilamento, vec2(vTubo - 1.0, 0.5)).rgb;");
+    };
     const aspas = guardar(new THREE.MeshStandardMaterial({ color: 0x38434b, roughness: 0.46 }));
     const cromado = guardar(new THREE.MeshStandardMaterial({ color: 0xc1c9d0, metalness: 1, roughness: 0.2 }));
     const aluminio = guardar(new THREE.MeshStandardMaterial({ color: 0x8e969d, metalness: 0.8, roughness: 0.33 }));
@@ -135,7 +151,7 @@ function crearModelo(escena, guardar, resolucion) {
 
     const lotes = new Map();
 
-    function agregar(grupo, material, geometria, x, y, z) {
+    function agregar(grupo, material, geometria, x, y, z, esTubo = false) {
         geometria.translate(x, y, z);
         if (!lotes.has(grupo)) {
             lotes.set(grupo, new Map());
@@ -145,6 +161,15 @@ function crearModelo(escena, guardar, resolucion) {
             materiales.set(material, []);
         }
         const sinIndice = geometria.index ? geometria.toNonIndexed() : geometria;
+        if (material === carcasa) {
+            const datos = new Float32Array(sinIndice.attributes.position.count);
+            if (esTubo) {
+                for (let i = 0; i < datos.length; i++) {
+                    datos[i] = 1 + sinIndice.attributes.uv.getX(i);
+                }
+            }
+            sinIndice.setAttribute("tubo", new THREE.BufferAttribute(datos, 1));
+        }
         materiales.get(material).push(guardar(sinIndice));
         if (sinIndice !== geometria) {
             geometria.dispose();
@@ -260,12 +285,13 @@ function crearModelo(escena, guardar, resolucion) {
 
     for (const lado of [-1, 1]) {
         const ruta = new THREE.CubicBezierCurve3(
-            new THREE.Vector3(lado * 5, 58, -8),
-            new THREE.Vector3(lado * 6, 102, -12),
+            new THREE.Vector3(-54, 94, -69),
             new THREE.Vector3(-36, 82, -60),
-            new THREE.Vector3(-54, 94, -69)
+            new THREE.Vector3(lado * 6, 102, -12),
+            new THREE.Vector3(lado * 5, 58, -8)
         );
-        agregar(carro, lado < 0 ? ranura : carcasa, new THREE.TubeGeometry(ruta, 20, lado < 0 ? 1.45 : 1, 6), 0, 0, 0);
+        agregar(carro, lado < 0 ? ranura : carcasa,
+            new THREE.TubeGeometry(ruta, 20, lado < 0 ? 1.45 : 1.1, 6), 0, 0, 0, lado > 0);
     }
 
     for (const [grupo, materiales] of lotes) {
@@ -290,7 +316,7 @@ function crearModelo(escena, guardar, resolucion) {
     blanca.position.set(0, 7, Z_BOQUILLA + 1);
     carro.add(blanca);
 
-    return { cama, portico, carro, frente, costado, luz, blanca, pei };
+    return { cama, portico, carro, frente, costado, luz, blanca, pei, mapaTubo };
 }
 
 function armarFormas(contornos) {
@@ -333,10 +359,10 @@ function crearSkirt(ancho, largo, guardar) {
     for (let i = 0; i < puntos.length; i++) {
         const p = puntos[i];
         const q = puntos[(i + 1) % puntos.length];
-        const exteriorP = borde(p, 1, ALTO_CAPA);
-        const exteriorQ = borde(q, 1, ALTO_CAPA);
-        const interiorP = borde(p, -1, ALTO_CAPA);
-        const interiorQ = borde(q, -1, ALTO_CAPA);
+        const exteriorP = borde(p, 1, ALTO_SKIRT);
+        const exteriorQ = borde(q, 1, ALTO_SKIRT);
+        const interiorP = borde(p, -1, ALTO_SKIRT);
+        const interiorQ = borde(q, -1, ALTO_SKIRT);
         cara(interiorP, interiorQ, exteriorQ, exteriorP);
         cara(exteriorP, exteriorQ, borde(q, 1, 0), borde(p, 1, 0));
         cara(interiorQ, interiorP, borde(p, -1, 0), borde(q, -1, 0));
@@ -356,9 +382,9 @@ function crearSkirt(ancho, largo, guardar) {
     return { malla, segmentos, longitud, iniciada: false };
 }
 
-function prepararRelleno(formas, centro, escala, ancho, alterno = false) {
-    const bordes = formas.map(({ forma }) => forma.getPoints()
-        .map(({ x, y }) => ({ x: (x - centro.x) * escala, z: (y - centro.y) * escala })));
+function prepararRelleno(formas, centro, escala, ancho, esLogo) {
+    const formasEnCama = formas.map(({ forma }) => [forma, ...forma.holes].map((contorno) =>
+        contorno.getPoints().map(({ x, y }) => ({ x: (x - centro.x) * escala, z: (y - centro.y) * escala }))));
     const tramos = [];
     let longitud = 0;
     let anterior;
@@ -367,26 +393,27 @@ function prepararRelleno(formas, centro, escala, ancho, alterno = false) {
     function agregar(punto, extruye) {
         if (anterior) {
             const distancia = Math.hypot(punto.x - anterior.x, punto.z - anterior.z);
-            const duracion = distancia * (extruye ? 1 : 0.85);
-            if (duracion > 0) {
-                tramos.push({ inicio: anterior, fin: punto, desde: longitud, duracion, extruye });
-                longitud += duracion;
+            if (distancia > 0) {
+                tramos.push({ inicio: anterior, fin: punto, desde: longitud, distancia, extruye });
+                longitud += distancia;
             }
         }
         anterior = punto;
     }
 
-    // Cuatro pasadas por capa, como en el texto.
+    // Cuatro pasadas por capa, con la misma escala de distancia para los dos trabajos.
     for (let columna = 0; columna < 4; columna++) {
-        const x = interpolar(-ancho / 2 + 0.35, ancho / 2 - 0.35, columna / 3);
+        const x = interpolar(-ancho / 2 + 0.4, ancho / 2 - 0.4, columna / 3);
         const franjas = [];
-        for (const borde of bordes) {
+        for (const contornos of formasEnCama) {
             const cruces = [];
-            for (let i = 0; i < borde.length; i++) {
-                const a = borde[i];
-                const b = borde[(i + 1) % borde.length];
-                if ((a.x <= x && x < b.x) || (b.x <= x && x < a.x)) {
-                    cruces.push(interpolar(a.z, b.z, (x - a.x) / (b.x - a.x)));
+            for (const borde of contornos) {
+                for (let i = 0; i < borde.length; i++) {
+                    const a = borde[i];
+                    const b = borde[(i + 1) % borde.length];
+                    if ((a.x <= x && x < b.x) || (b.x <= x && x < a.x)) {
+                        cruces.push(interpolar(a.z, b.z, (x - a.x) / (b.x - a.x)));
+                    }
                 }
             }
             cruces.sort((a, b) => a - b);
@@ -396,12 +423,12 @@ function prepararRelleno(formas, centro, escala, ancho, alterno = false) {
             }
         }
         franjas.sort((a, b) => a[0] - b[0]);
-        const arriba = (columna === 1) !== alterno;
+        const arriba = esLogo || columna % 2 === 0;
         const [inicio, fin] = arriba ? franjas[0] : franjas.at(-1);
-        const centroZ = THREE.MathUtils.clamp(columna === 0 || columna === 3 ? -7 : arriba ? -20 : 26,
-            inicio, fin);
-        const desde = THREE.MathUtils.clamp(centroZ - 4.5, inicio, Math.max(inicio, fin - 9));
-        const hasta = Math.min(fin, desde + 9);
+        const largo = Math.min(fin - inicio, esLogo ? 20 : 12);
+        const medio = esLogo ? (inicio + fin) / 2 : 0;
+        const desde = THREE.MathUtils.clamp(medio - largo / 2, inicio, fin - largo);
+        const hasta = desde + largo;
         agregar({ x, z: haciaAbajo ? desde : hasta }, false);
         agregar({ x, z: haciaAbajo ? hasta : desde }, true);
         haciaAbajo = !haciaAbajo;
@@ -409,28 +436,51 @@ function prepararRelleno(formas, centro, escala, ancho, alterno = false) {
     return { tramos, longitud };
 }
 
-function suavizarAvance(paso) {
-    const rampa = 0.15;
-    if (paso < rampa) {
-        return paso * paso / (2 * rampa * (1 - rampa));
-    }
-    if (paso > 1 - rampa) {
-        return 1 - suavizarAvance(1 - paso);
-    }
-    return (paso - rampa / 2) / (1 - rampa);
-}
-
 function posicionRelleno({ tramos, longitud }, avance, haciaDerecha) {
     const recorrido = (haciaDerecha ? avance : 1 - avance) * longitud;
-    const tramo = tramos.find(({ desde, duracion }) => recorrido < desde + duracion) ?? tramos.at(-1);
-    const { inicio, fin, desde, duracion, extruye } = tramo;
-    const paso = suavizarAvance(THREE.MathUtils.clamp((recorrido - desde) / duracion, 0, 1));
+    const tramo = tramos.find(({ desde, distancia }) => recorrido < desde + distancia) ?? tramos.at(-1);
+    const { inicio, fin, desde, distancia, extruye } = tramo;
+    const paso = THREE.MathUtils.clamp((recorrido - desde) / distancia, 0, 1);
     return {
         x: interpolar(inicio.x, fin.x, paso),
         z: interpolar(inicio.z, fin.z, paso),
-        corteX: haciaDerecha ? inicio.x : fin.x,
-        salto: extruye ? 0 : 1.8 * Math.sin(Math.PI * paso)
+        salto: extruye ? 0 : 1.3 * Math.sin(Math.PI * paso)
     };
+}
+
+function materialPieza(esLogo, estilo, guardar) {
+    const material = guardar(new THREE.MeshStandardMaterial({
+        roughness: 0.48, vertexColors: true, toneMapped: !esLogo, ...estilo
+    }));
+    // Sombreado del cord?n en las caras verticales, con filtrado cuando queda lejos.
+    material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec2 vCordon;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCordon = vec2(position.y, abs(normal.y));");
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", "#include <common>\nvarying vec2 vCordon;")
+            .replace("#include <color_fragment>", `#include <color_fragment>
+                float estria = sin(vCordon.x * 3.14159);
+                float detalle = 1.0 - smoothstep(0.45, 1.3, fwidth(vCordon.x));
+                diffuseColor.rgb *= mix(1.0, 0.71 + 0.33 * estria, detalle * (1.0 - vCordon.y));
+            `);
+    };
+    return material;
+}
+
+function extraerCaras(geometria, rangos, guardar) {
+    const caras = guardar(new THREE.BufferGeometry());
+    for (const atributo of ["position", "normal", "color"]) {
+        const origen = geometria.attributes[atributo].array;
+        const datos = new Float32Array(rangos.reduce((total, { count }) => total + count * 3, 0));
+        let destino = 0;
+        for (const { start, count } of rangos) {
+            datos.set(origen.subarray(start * 3, (start + count) * 3), destino);
+            destino += count * 3;
+        }
+        caras.setAttribute(atributo, new THREE.BufferAttribute(datos, 3));
+    }
+    return caras;
 }
 
 function crearPieza(formas, ancho, cama, guardar, esLogo = false) {
@@ -439,9 +489,11 @@ function crearPieza(formas, ancho, cama, guardar, esLogo = false) {
     }
 
     const grupo = new THREE.Group();
+    const cuerpo = new THREE.Group();
     cama.add(grupo);
+    grupo.add(cuerpo);
     const geometria = guardar(new THREE.ExtrudeGeometry(formas.map(({ forma }) => forma), {
-        depth: ALTO_CAPA, bevelEnabled: false, curveSegments: 7
+        depth: 1, bevelEnabled: false, curveSegments: 7
     }));
     geometria.computeBoundingBox();
     const { min, max } = geometria.boundingBox;
@@ -468,6 +520,9 @@ function crearPieza(formas, ancho, cama, guardar, esLogo = false) {
         }
     }
     geometria.setAttribute("color", new THREE.BufferAttribute(colores, 3));
+    const paredes = geometria.groups.filter((_, i) => i % 2 === 1);
+    const tapas = geometria.groups.filter((_, i) => i % 2 === 0)
+        .map(({ start, count }) => ({ start, count: count / 2 }));
     geometria.clearGroups();
     const centro = geometria.boundingBox.getCenter(new THREE.Vector3());
     const medidas = geometria.boundingBox.getSize(new THREE.Vector3());
@@ -477,42 +532,37 @@ function crearPieza(formas, ancho, cama, guardar, esLogo = false) {
     geometria.translate(-centro.x, -centro.y, 0);
     geometria.scale(escala, escala, 1);
     geometria.rotateX(Math.PI / 2);
-    geometria.translate(0, ALTO_CAPA, 0);
+    geometria.translate(0, 1, 0);
     const largo = medidas.y * escala;
 
     const corte = new THREE.Plane(new THREE.Vector3(-1, 0, 0));
-    const materiales = new Map();
-
-    function materialCapa(color, alterna, recortada) {
-        const clave = color + (alterna ? "/mate" : "/liso") + (recortada ? "/corte" : "");
-        if (!materiales.has(clave)) {
-            const material = guardar(new THREE.MeshStandardMaterial({
-                color, roughness: alterna ? 0.62 : 0.55, clipShadows: true, vertexColors: true,
-                clippingPlanes: recortada ? [corte] : null, toneMapped: !esLogo
-            }));
-            material.color.multiplyScalar((alterna ? 0.9 : 1) * (esLogo ? 0.55 : 1));
-            materiales.set(clave, material);
-        }
-        return materiales.get(clave);
+    const mallaCapas = guardar(new THREE.InstancedMesh(extraerCaras(geometria, [...paredes, ...tapas], guardar),
+        materialPieza(esLogo, {}, guardar), CAPAS));
+    const actual = new THREE.Mesh(geometria, materialPieza(esLogo, {
+        clippingPlanes: [corte], clipShadows: true
+    }, guardar));
+    const matriz = new THREE.Matrix4();
+    const tono = new THREE.Color();
+    for (let i = 0; i < CAPAS; i++) {
+        mallaCapas.setMatrixAt(i, matriz.makeTranslation(0, i, 0));
+        mallaCapas.setColorAt(i, tono);
     }
-
-    const capas = Array.from({ length: CAPAS }, (_, i) => {
-        const malla = new THREE.Mesh(geometria, materialCapa("#00e5ff", false, false));
-        malla.position.y = i * ALTO_CAPA + 0.015;
+    mallaCapas.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    mallaCapas.frustumCulled = false;
+    for (const malla of [mallaCapas, actual]) {
+        malla.castShadow = true;
         malla.receiveShadow = true;
-        malla.visible = false;
-        grupo.add(malla);
-        return malla;
-    });
+        cuerpo.add(malla);
+    }
 
     const skirt = crearSkirt(ancho, largo, guardar);
     grupo.add(skirt.malla);
     grupo.visible = false;
-    const relleno = esLogo ? [
-        prepararRelleno(formas, centro, escala, ancho),
-        prepararRelleno(formas, centro, escala, ancho, true)
-    ] : null;
-    return { grupo, ancho, largo, corte, capas, skirt, pintadas: 0, materialCapa, relleno };
+    const relleno = prepararRelleno(formas, centro, escala, ancho, esLogo);
+    return {
+        grupo, cuerpo, corte, mallaCapas, actual, skirt, relleno, tono, esLogo, depositos: [],
+        altura: esLogo ? 28 : 14, inicio: 0, capas: CAPAS, trabajo: -1
+    };
 }
 
 function interpolar(a, b, t) {
@@ -522,17 +572,6 @@ function interpolar(a, b, t) {
 function suave(t) {
     const p = THREE.MathUtils.clamp(t, 0, 1);
     return p * p * (3 - 2 * p);
-}
-
-function enfoqueDelLogo(tiempo) {
-    const inicioLogo = DURACION / 2;
-    const finLogo = DURACION * (0.5 + FIN_RETIRO);
-    let fase = tiempo % DURACION;
-    if (tiempo >= DURACION && fase < finLogo + TRANSICION_CAMARA - DURACION) {
-        fase += DURACION;
-    }
-    return suave((fase - inicioLogo) / TRANSICION_CAMARA)
-        * (1 - suave((fase - finLogo) / TRANSICION_CAMARA));
 }
 
 function pasadaSkirt(skirt, avance) {
@@ -545,100 +584,117 @@ function pasadaSkirt(skirt, avance) {
     return { x: interpolar(p.x, q.x, t), z: interpolar(p.z, q.z, t) };
 }
 
-function actualizarImpresion(piezas, maquina, tiempo, color, alContar) {
-    const progreso = (tiempo % DURACION) / DURACION;
-    const indice = progreso < 0.5 ? 0 : 1;
-    const fase = progreso - indice * 0.5;
+function puntoDeImpresion(pieza, avance) {
+    const indice = Math.min(pieza.capas - 1, Math.floor(avance));
+    const haciaDerecha = indice % 2 === 0;
+    const pasada = Math.min(1, (avance - indice) / 0.9);
+    const punto = posicionRelleno(pieza.relleno, pasada, haciaDerecha);
+    pieza.corte.normal.x = haciaDerecha ? -1 : 1;
+    pieza.corte.constant = haciaDerecha ? punto.x : -punto.x;
+    return punto;
+}
+
+function pintarCapas(pieza, tiempo, impresas, fraccion, colorEn) {
+    const { mallaCapas, actual, depositos, tono, esLogo } = pieza;
+    const duracionCapa = TIEMPO_IMPRESION / pieza.capas;
+    const contando = impresas < pieza.capas && fraccion > 0;
+    const visibles = impresas + Number(contando);
+    let actualizarColor = false;
+    for (let i = 0; i < visibles; i++) {
+        const comienzo = pieza.inicio + INICIO + i * duracionCapa;
+        const deposito = depositos[i] ??= { color: colorEn(comienzo), brillo: -1 };
+        const brillo = 1 + 0.19 * (1 - suave((tiempo - comienzo - duracionCapa) / 1000));
+        if (deposito.brillo === brillo) {
+            continue;
+        }
+        deposito.brillo = brillo;
+        tono.set(deposito.color).multiplyScalar(brillo * (esLogo ? 0.55 : 1));
+        mallaCapas.setColorAt(i, tono);
+        actualizarColor = true;
+    }
+    if (actualizarColor) {
+        mallaCapas.instanceColor.needsUpdate = true;
+    }
+
+    mallaCapas.count = impresas;
+    mallaCapas.visible = impresas > 0;
+    actual.visible = contando;
+    if (actual.visible) {
+        mallaCapas.getColorAt(impresas, actual.material.color);
+        actual.position.y = impresas;
+    }
+}
+
+function actualizarImpresion(piezas, maquina, tiempo, movil, colorEn, alContar) {
+    const trabajo = Math.floor(tiempo / TURNO);
+    const indice = trabajo % piezas.length;
+    const fase = tiempo % TURNO;
     const pieza = piezas[indice];
     const siguiente = piezas[1 - indice];
     siguiente.grupo.visible = false;
-    siguiente.pintadas = 0;
+    if (pieza.trabajo !== trabajo) {
+        pieza.trabajo = trabajo;
+        pieza.inicio = trabajo * TURNO;
+        // Si cambia el ancho durante una impresión, el nuevo perfil arranca con el próximo ciclo.
+        if (indice === 0 || siguiente.trabajo !== trabajo - 1) {
+            pieza.capas = movil ? CAPAS_MOVIL : CAPAS;
+        } else {
+            pieza.capas = siguiente.capas;
+        }
+        pieza.cuerpo.scale.y = pieza.altura / pieza.capas;
+        pieza.depositos.length = 0;
+        pieza.skirt.malla.material.color.set(colorEn(pieza.inicio));
+    }
 
-    const avance = Math.min(CAPAS, Math.max(0, (fase - INICIO) / IMPRESION * CAPAS));
-    const impresas = Math.min(CAPAS, Math.floor(avance + 0.000001));
-    const imprimiendo = fase >= INICIO && avance < CAPAS;
-    const retirando = fase >= RETIRO && fase < FIN_RETIRO;
-    const retiro = suave((fase - RETIRO) / (FIN_RETIRO - RETIRO));
-    pieza.grupo.visible = fase < FIN_RETIRO;
-    pieza.grupo.position.set(0, 7 * retiro, -56 * retiro);
-    pieza.skirt.malla.visible = fase < FIN_RETIRO;
+    const avance = pieza.capas * THREE.MathUtils.clamp((fase - INICIO) / TIEMPO_IMPRESION, 0, 1);
+    const impresas = Math.floor(avance);
+    const retiro = suave((fase - RETIRO) / (TURNO - RETIRO));
+    const alturaCapa = pieza.cuerpo.scale.y;
+    pieza.grupo.visible = true;
+    pieza.grupo.position.z = -120 * retiro;
+    for (const malla of [pieza.skirt.malla, pieza.mallaCapas]) {
+        malla.material.transparent = retiro > 0;
+        malla.material.depthWrite = retiro === 0;
+        malla.material.opacity = 1 - retiro;
+        malla.castShadow = retiro === 0;
+    }
+    pintarCapas(pieza, tiempo, impresas, avance - impresas, colorEn);
 
     let x;
     let z;
     let y;
-
-    if (!pieza.skirt.iniciada) {
-        pieza.skirt.malla.material.color.set(color);
-        pieza.skirt.iniciada = true;
-    }
     if (fase < INICIO) {
-        ({ x, z } = pasadaSkirt(pieza.skirt, fase / INICIO));
-        y = ALTO_CAPA;
-    } else if (imprimiendo) {
+        ({ x, z } = pasadaSkirt(pieza.skirt, suave(Math.min(1, fase / 680))));
+        const punto = puntoDeImpresion(pieza, 0);
+        const entrada = suave((fase - 680) / (INICIO - 680));
+        x = interpolar(x, punto.x, entrada);
+        z = interpolar(z, punto.z, entrada);
+        y = interpolar(ALTO_SKIRT, alturaCapa, entrada) + 1.5 * Math.sin(Math.PI * entrada);
+    } else if (impresas < pieza.capas) {
         pasadaSkirt(pieza.skirt, 1);
-        const pasada = Math.max(0, avance - impresas);
-        const haciaDerecha = impresas % 2 === 0;
-        y = (impresas + 1) * ALTO_CAPA;
-        if (pieza.relleno) {
-            const ruta = pieza.relleno[Math.floor(impresas / 2) % 2];
-            const punto = posicionRelleno(ruta, pasada, haciaDerecha);
-            ({ x, z } = punto);
-            y += punto.salto;
-            pieza.corte.normal.x = haciaDerecha ? -1 : 1;
-            pieza.corte.constant = haciaDerecha ? punto.corteX : -punto.corteX;
-        } else {
-            const avanceSuave = suavizarAvance(pasada);
-            x = (haciaDerecha ? avanceSuave - 0.5 : 0.5 - avanceSuave) * pieza.ancho;
-            z = Math.sin(avanceSuave * Math.PI * 4) * Math.min(pieza.largo * 0.3, 16);
-            pieza.corte.normal.x = haciaDerecha ? -1 : 1;
-            pieza.corte.constant = haciaDerecha ? x : -x;
-        }
+        const punto = puntoDeImpresion(pieza, avance);
+        ({ x, z } = punto);
+        const cambio = impresas + 1 < pieza.capas ? suave((avance - impresas - 0.9) / 0.1) : 0;
+        y = (impresas + 1 + cambio) * alturaCapa + punto.salto;
     } else {
-        const salida = suave((fase - INICIO - IMPRESION) / 0.04);
-        const regreso = suave((fase - FIN_RETIRO) / (0.5 - FIN_RETIRO));
+        const ultimo = puntoDeImpresion(pieza, pieza.capas);
+        const estacionar = suave((fase - FIN_IMPRESION) / (FIN_ESTACIONAMIENTO - FIN_IMPRESION));
         const inicioSkirt = siguiente.skirt.segmentos[0].p;
-        const estacionamiento = indice === 1 ? 43 : 26;
-        const ultimoPunto = pieza.relleno?.at(-1).tramos[0].inicio;
-        x = interpolar(ultimoPunto?.x ?? -pieza.ancho / 2, pieza.ancho / 2 + estacionamiento, salida);
-        x = interpolar(x, inicioSkirt.x, regreso);
-        y = interpolar(CAPAS * ALTO_CAPA + salida * 15, ALTO_CAPA, regreso);
-        z = interpolar(interpolar(ultimoPunto?.z ?? 0, 0, salida), inicioSkirt.z, regreso);
-    }
-    siguiente.skirt.iniciada = false;
-    pieza.skirt.malla.material.transparent = retirando;
-    pieza.skirt.malla.material.depthWrite = !retirando;
-    pieza.skirt.malla.material.opacity = 1 - retiro;
-
-    for (let i = 0; i < CAPAS; i++) {
-        const capa = pieza.capas[i];
-        const actual = imprimiendo && i === impresas && avance - impresas > 0.000001;
-        capa.visible = i < impresas || actual;
-        if (!capa.visible) {
-            continue;
-        }
-        if (i >= pieza.pintadas) {
-            capa.userData.filamento = color;
-            pieza.pintadas = i + 1;
-        }
-        const material = pieza.materialCapa(capa.userData.filamento, i % 2 !== 0, actual);
-        capa.material = material;
-        capa.castShadow = actual || i === impresas - 1;
-        material.transparent = retirando;
-        material.depthWrite = !retirando;
-        material.opacity = 1 - retiro;
+        x = interpolar(interpolar(ultimo.x, 119, estacionar), inicioSkirt.x, retiro);
+        z = interpolar(interpolar(ultimo.z, -5, estacionar), inicioSkirt.z, retiro);
+        y = interpolar(pieza.altura + 9 * suave((fase - FIN_IMPRESION) / 320), ALTO_SKIRT,
+            suave((fase - RETIRO - 370) / (TURNO - RETIRO - 370)));
     }
 
     maquina.carro.position.x = x;
-    maquina.portico.position.y = y;
-    maquina.cama.position.z = Z_BOQUILLA - z
-        - 12 * retiro * (1 - suave((fase - FIN_RETIRO) / 0.02));
+    maquina.portico.position.y = y + 0.05;
+    maquina.cama.position.z = Z_BOQUILLA - z;
     maquina.frente.rotation.z = -tiempo * 0.012;
     maquina.costado.rotation.z = tiempo * 0.016;
-    maquina.luz.intensity = 2200 + 32 * Math.sin(tiempo * 0.013) + 18 * Math.sin(tiempo * 0.027);
-    maquina.luz.position.z = Z_BOQUILLA + (indice === 1 ? 0 : 5);
-    maquina.luz.target.position.z = Z_BOQUILLA + (indice === 1 ? 0 : 6);
-    maquina.blanca.intensity = 36 + 2 * Math.sin(tiempo * 0.011);
-    alContar(fase < FIN_RETIRO ? impresas : 0, retirando);
+    const estado = fase >= RETIRO || fase < INICIO ? "Preparando"
+        : impresas === pieza.capas ? "Pieza lista" : "Imprimiendo";
+    alContar(estado, indice * pieza.capas + impresas, pieza.capas * piezas.length,
+        (indice * pieza.capas + avance) / (pieza.capas * piezas.length));
 }
 
 export function iniciarImpresora3D(contenedor, enganche) {
@@ -659,8 +715,12 @@ export function iniciarImpresora3D(contenedor, enganche) {
 
     const escena = new THREE.Scene();
     const camara = new THREE.PerspectiveCamera(47, 1, 2, 1100);
-    const foco = new THREE.Vector3(0, 24, 6);
+    const foco = new THREE.Vector3();
+    const vista = {};
+    let vistaManual;
     const principal = new THREE.DirectionalLight(0xffead7, 2.65);
+    const ambienteMovil = new THREE.HemisphereLight(0xdcecff, 0x584638, 0.72);
+    let mapaEntorno;
     let renderer;
     let interseccion;
     let tamano;
@@ -677,12 +737,14 @@ export function iniciarImpresora3D(contenedor, enganche) {
     const tiemposCuadro = [];
     let giro = 0;
     let inclinacion = 0;
-    let impresasAnteriores = -1;
-    let retiroAnterior = false;
+
     let ancho = 0;
     let alto = 0;
-    let color = enganche.color;
-    const rendimientoMovil = window.matchMedia("(width < 600px)");
+    const filamentos = [{ ...enganche.filamento, desde: -TRANSITO_FILAMENTO, hasta: -TRANSITO_FILAMENTO }];
+    let colorMostrado;
+    let tuboPendiente = true;
+    const tonoTubo = new THREE.Color();
+    const rendimientoMovil = window.matchMedia("(width < 1024px)");
     let movilAnterior = rendimientoMovil.matches;
     let degradada = false;
 
@@ -724,16 +786,35 @@ export function iniciarImpresora3D(contenedor, enganche) {
 
     function limitarResolucion() {
         if (!degradada) {
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, rendimientoMovil.matches ? 1.5 : 1.75));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, rendimientoMovil.matches ? 1.2 : 1.75));
         }
     }
 
     function adaptarSombras() {
-        const resolucion = rendimientoMovil.matches ? 512 : 1024;
+        const resolucion = rendimientoMovil.matches ? 256 : 1024;
         if (principal.shadow.mapSize.x !== resolucion) {
             principal.shadow.dispose();
             principal.shadow.map = null;
             principal.shadow.mapSize.set(resolucion, resolucion);
+        }
+    }
+
+    function adaptarEntorno() {
+        ambienteMovil.visible = rendimientoMovil.matches;
+        if (rendimientoMovil.matches) {
+            escena.environment = null;
+        } else {
+            if (!mapaEntorno) {
+                const entorno = new RoomEnvironment();
+                const pmrem = new THREE.PMREMGenerator(renderer);
+                try {
+                    mapaEntorno = guardar(pmrem.fromScene(entorno, 0.04));
+                } finally {
+                    entorno.dispose();
+                    pmrem.dispose();
+                }
+            }
+            escena.environment = mapaEntorno.texture;
         }
     }
 
@@ -747,6 +828,7 @@ export function iniciarImpresora3D(contenedor, enganche) {
             movilAnterior = rendimientoMovil.matches;
             limitarResolucion();
             adaptarSombras();
+            adaptarEntorno();
             const resolucion = movilAnterior ? 512 : 1024;
             const { mapa, mapaRugosidad } = texturasChapa(resolucion);
             const texturas = [
@@ -771,25 +853,84 @@ export function iniciarImpresora3D(contenedor, enganche) {
         }
     }
 
+    function filamentoEn(instante) {
+        return filamentos.findLast(({ hasta }) => hasta <= instante) ?? filamentos[0];
+    }
+
+    function recibirFilamento(seleccionado) {
+        if (seleccionado.color === filamentos.at(-1).color) {
+            return;
+        }
+        let hasta = tiempo + TRANSITO_FILAMENTO;
+        const inicioPieza = Math.floor(hasta / TURNO) * TURNO;
+        const fase = hasta - inicioPieza;
+        if (fase >= INICIO && fase < FIN_IMPRESION) {
+            const piezaVigente = piezas[Math.floor(tiempo / TURNO) % piezas.length];
+            const duracionCapa = TIEMPO_IMPRESION / piezaVigente.capas;
+            // La punta del color nuevo llega entre capas, en el límite más cercano a un segundo.
+            hasta = inicioPieza + INICIO + Math.round((fase - INICIO) / duracionCapa) * duracionCapa;
+        }
+        filamentos.push({ ...seleccionado, desde: tiempo, hasta: Math.max(hasta, filamentos.at(-1).hasta) });
+        tuboPendiente = true;
+    }
+
+    function moverFilamento() {
+        const filamento = filamentoEn(tiempo);
+        if (filamento !== colorMostrado) {
+            colorMostrado = filamento;
+            enganche.alLlegarColor(filamento);
+        }
+        if (!tuboPendiente) {
+            return;
+        }
+        const { data } = maquina.mapaTubo.image;
+        for (let i = 0; i < MUESTRAS_TUBO; i++) {
+            const punto = i / (MUESTRAS_TUBO - 1);
+            const tramo = filamentos.findLast(({ desde, hasta }) =>
+                tiempo >= interpolar(desde, hasta, punto)) ?? filamentos[0];
+            tonoTubo.set(tramo.color).multiplyScalar(0.66);
+            data[i * 4] = Math.round(tonoTubo.r * 255);
+            data[i * 4 + 1] = Math.round(tonoTubo.g * 255);
+            data[i * 4 + 2] = Math.round(tonoTubo.b * 255);
+            data[i * 4 + 3] = 255;
+        }
+        maquina.mapaTubo.needsUpdate = true;
+        tuboPendiente = filamento !== filamentos.at(-1);
+    }
+
     function moverCamara(delta) {
         const objetivo = enganche.obtenerGiro();
-        const enfoqueLogo = enfoqueDelLogo(tiempo);
-        const enLogo = tiempo % DURACION >= DURACION / 2 || enfoqueLogo > 0;
-        const control = !enLogo || objetivo.manual ? 1 : 0;
-        const factor = 1 - Math.exp(-delta / 95);
-        giro = interpolar(giro, objetivo.giro * control, factor);
-        inclinacion = interpolar(inclinacion, objetivo.inclinacion * control, factor);
-        const azimut = THREE.MathUtils.degToRad(interpolar(7, 0, enfoqueLogo) + giro * 0.86);
-        const elevacion = THREE.MathUtils.degToRad(interpolar(33, 76, enfoqueLogo) + inclinacion * 0.68);
-        const proporcion = ancho < 450 ? 0.675 : 0.56;
-        const extension = 2 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * camara.aspect;
-        const distancia = Math.max(165, ANCHO_NOMBRE / (extension * proporcion) - 8)
-            * interpolar(1, 1.05, enfoqueLogo);
-        foco.y = interpolar(24, 4, enfoqueLogo);
-        foco.z = interpolar(6, maquina.cama.position.z, enfoqueLogo);
-        const radio = distancia * Math.cos(elevacion);
-        camara.position.set(radio * Math.sin(azimut), foco.y + distancia * Math.sin(elevacion),
-            foco.z + radio * Math.cos(azimut));
+        const enLogo = Math.floor(tiempo / TURNO) % 2 === 1;
+        const fase = tiempo % TURNO;
+        const crece = suave((fase - 400) / (FIN_IMPRESION - 400));
+        const orbita = enLogo ? suave((fase - FIN_ESTACIONAMIENTO) / (RETIRO - FIN_ESTACIONAMIENTO)) : 0;
+        const regreso = suave((fase - RETIRO) / (TURNO - RETIRO));
+        const azimut = enLogo ? interpolar(34, 37, crece) - 74 * orbita : interpolar(-37, 34, crece);
+        const elevacion = interpolar(interpolar(31, 44, crece), 31, regreso);
+        const distancia = interpolar(interpolar(220, 301, crece), 220, regreso);
+        const y = interpolar(interpolar(12, enLogo ? 25 : 24, crece), 12, regreso);
+        const z = interpolar(interpolar(20, 7, crece), 20, regreso);
+        const automatica = { azimut, elevacion, distancia, y, z };
+        if (!objetivo.manual) {
+            vistaManual = undefined;
+        } else if (!vistaManual) {
+            vistaManual = { ...vista };
+        }
+        const destino = vistaManual ?? automatica;
+        const factor = 1 - Math.exp(-delta / 110);
+        for (const eje of Object.keys(automatica)) {
+            vista[eje] = interpolar(vista[eje] ?? automatica[eje], destino[eje] ?? automatica[eje], factor);
+        }
+        giro = interpolar(giro, objetivo.giro, factor);
+        inclinacion = interpolar(inclinacion, objetivo.inclinacion, factor);
+
+        const angulo = THREE.MathUtils.degToRad(vista.azimut + giro * 0.86);
+        const altura = THREE.MathUtils.degToRad(vista.elevacion + inclinacion * 0.68);
+        const distanciaFinal = vista.distancia * Math.max(1, 1.03 / camara.aspect);
+        foco.set(0, vista.y, vista.z);
+        const radio = distanciaFinal * Math.cos(altura);
+        camara.position.set(radio * Math.sin(angulo), foco.y + distanciaFinal * Math.sin(altura),
+            foco.z + radio * Math.cos(angulo));
         camara.lookAt(foco);
     }
 
@@ -804,6 +945,11 @@ export function iniciarImpresora3D(contenedor, enganche) {
             return;
         }
         const delta = ahora - anterior;
+        // Con la ventana tapada, el navegador baja a un cuadro por segundo: es una pausa, no una placa lenta.
+        if (delta > 900) {
+            reiniciarMedicion(ahora);
+            return;
+        }
         duracionMuestra += delta;
         tiemposCuadro.push(delta);
         if (duracionMuestra < 2000 || tiemposCuadro.length < 8) {
@@ -827,14 +973,6 @@ export function iniciarImpresora3D(contenedor, enganche) {
         }
     }
 
-    function contar(impresas, retirando) {
-        if (impresas !== impresasAnteriores || retirando !== retiroAnterior) {
-            enganche.alContar(impresas, retirando, CAPAS);
-            impresasAnteriores = impresas;
-            retiroAnterior = retirando;
-        }
-    }
-
     let maquina;
     let piezas;
 
@@ -853,7 +991,13 @@ export function iniciarImpresora3D(contenedor, enganche) {
             const delta = anterior === null ? 0 : ahora - anterior;
             ultimoCuadro = ahora;
             tiempo += delta;
-            actualizarImpresion(piezas, maquina, tiempo, color, contar);
+            actualizarImpresion(piezas, maquina, tiempo, rendimientoMovil.matches,
+                (instante) => filamentoEn(instante).color, enganche.alContar);
+            moverFilamento();
+            // Conservar el último color anterior a la capa en curso y los cambios en tránsito.
+            while (filamentos.length > 1 && filamentos[1].hasta < tiempo - 800) {
+                filamentos.shift();
+            }
             moverCamara(delta || 16);
             renderer.render(escena, camara);
             if (primerCuadro && ancho && alto && !contexto.isContextLost()) {
@@ -902,15 +1046,8 @@ export function iniciarImpresora3D(contenedor, enganche) {
         const resolucion = rendimientoMovil.matches ? 512 : 1024;
         escena.background = guardar(fondoTaller(resolucion));
         escena.fog = new THREE.Fog(FONDO, 390, 760);
-        const entorno = new RoomEnvironment();
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        try {
-            escena.environment = guardar(pmrem.fromScene(entorno, 0.04)).texture;
-            escena.environmentIntensity = 0.52;
-        } finally {
-            entorno.dispose();
-            pmrem.dispose();
-        }
+        escena.environmentIntensity = 0.52;
+        adaptarEntorno();
 
         principal.position.set(-72, 230, 145);
         principal.castShadow = true;
@@ -923,7 +1060,7 @@ export function iniciarImpresora3D(contenedor, enganche) {
         adaptarSombras();
         const relleno = new THREE.DirectionalLight(0x8cc7f6, 0.64);
         relleno.position.set(110, 83, -130);
-        escena.add(principal, relleno);
+        escena.add(principal, relleno, ambienteMovil);
 
         maquina = crearModelo(escena, guardar, resolucion);
         const anisotropia = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -937,7 +1074,7 @@ export function iniciarImpresora3D(contenedor, enganche) {
             crearPieza(armarFormas(FORMAS_NOMBRE), ANCHO_NOMBRE, maquina.cama, guardar),
             crearPieza(armarFormas(FORMAS_LOGO), 112, maquina.cama, guardar, true)
         ];
-        quitarColor = enganche.alCambiarColor((seleccionado) => { color = seleccionado; });
+        quitarColor = enganche.alCambiarColor(recibirFilamento);
 
         canvas.className = "lienzo-impresora";
         canvas.setAttribute("aria-hidden", "true");

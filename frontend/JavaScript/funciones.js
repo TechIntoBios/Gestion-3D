@@ -1,6 +1,8 @@
 export const formatoPesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 export const formatoFecha = new Intl.DateTimeFormat("es-AR", { dateStyle: "short" });
 
+export const nombreCompleto = ({ nombre, apellido }) => [nombre, apellido].filter(Boolean).join(" ");
+
 export function crearCelda(texto) {
     const td = document.createElement("td");
     td.textContent = texto;

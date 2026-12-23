@@ -12,7 +12,6 @@ public class NegocioCompras
     private readonly NegocioDetallePedido negocioDetallePedido;
     private readonly NegocioProductos negocioProductos;
     private readonly NegocioEstadoPedido negocioEstadoPedido;
-    private readonly NegocioMail negocioMail;
     private readonly ILogger<NegocioCompras> logger;
 
     public NegocioCompras(
@@ -22,7 +21,6 @@ public class NegocioCompras
         NegocioDetallePedido negocioDetallePedido,
         NegocioProductos negocioProductos,
         NegocioEstadoPedido negocioEstadoPedido,
-        NegocioMail negocioMail,
         ILogger<NegocioCompras> logger)
     {
         this.accesoDatos = accesoDatos;
@@ -31,7 +29,6 @@ public class NegocioCompras
         this.negocioDetallePedido = negocioDetallePedido;
         this.negocioProductos = negocioProductos;
         this.negocioEstadoPedido = negocioEstadoPedido;
-        this.negocioMail = negocioMail;
         this.logger = logger;
     }
 
@@ -47,6 +44,11 @@ public class NegocioCompras
         var detalles = request.detalle;
 
         validarCompra(cliente, pedido, detalles);
+        if (request.intento is Guid clave && await negocioPedidos.obtenerPorIntento(clave) is { } existente)
+        {
+            return existente;
+        }
+
         await negocioProductos.validarVendibles(detalles!.Select(d => d.idproducto));
 
         var pendiente = await negocioEstadoPedido.obtenerPorCodigo(NegocioEstadoPedido.CodigoPendiente)
@@ -55,14 +57,15 @@ public class NegocioCompras
         Guid idPedido;
         int numero;
 
-        await using (var conexion = await accesoDatos.obtenerConexion())
-        await using (var transaccion = await conexion.BeginTransactionAsync())
+        try
         {
+            await using var conexion = await accesoDatos.obtenerConexion();
+            await using var transaccion = await conexion.BeginTransactionAsync();
             try
             {
                 var idCliente = await negocioClientes.agregarCliente(cliente, conexion, transaccion);
 
-                idPedido = await negocioPedidos.agregarPedido(idCliente, pendiente.IdEstadoPedido, pedido.nota, pedido.Seguimiento, conexion, transaccion);
+                idPedido = await negocioPedidos.agregarPedido(idCliente, pendiente.IdEstadoPedido, pedido.nota, pedido.Seguimiento, request.intento, conexion, transaccion);
 
                 foreach (var detalle in detalles!)
                 {
@@ -73,16 +76,25 @@ public class NegocioCompras
 
                 await transaccion.CommitAsync();
             }
-            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-            {
-                await transaccion.RollbackAsync();
-                throw new ArgumentException("Alguno de los productos no existe.", e);
-            }
             catch
             {
                 await transaccion.RollbackAsync();
                 throw;
             }
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation && e.ConstraintName == "ux_pedidos_claveintento" && request.intento.HasValue)
+        {
+            var guardado = await negocioPedidos.obtenerPorIntento(request.intento.Value);
+            if (guardado is null)
+            {
+                throw;
+            }
+
+            return guardado.Value;
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+        {
+            throw new ArgumentException("Alguno de los productos no existe.", e);
         }
 
         var (correo, mailEnviado) = await avisarCliente(idPedido);
@@ -98,7 +110,7 @@ public class NegocioCompras
             if (datos is not null)
             {
                 var (cliente, pedido) = datos.Value;
-                var enviado = await negocioMail.enviarEstadoPedido(cliente, pedido, NegocioAvisoPedido.Nuevo);
+                var enviado = await negocioPedidos.enviarAviso(cliente, pedido, NegocioAvisoPedido.Nuevo);
                 return (cliente.Correo, enviado);
             }
         }

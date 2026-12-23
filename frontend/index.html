@@ -31,6 +31,8 @@
     <meta name="twitter:image:alt" content="Logo de ZUNOX 3D con el texto Impresión 3D a medida">
     <link rel="preload" href="Fuentes/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="Css/index.css">
+    <link rel="stylesheet" href="Css/impresora.css">
+    <link rel="stylesheet" href="Css/secciones.css">
     <script src="JavaScript/js-activo.js"></script>
     <script type="application/ld+json">
     {
@@ -188,7 +190,14 @@
                 <img class="impresora-fija" src="imagenes/impresora-3d.webp" width="1200" height="900"
                     alt="Impresora 3D imprimiendo el nombre ZUNOX 3D" fetchpriority="high">
 
-                <p class="contador-capas" aria-hidden="true">Capa <span>0</span> / 24</p>
+                <div class="panel-impresora" aria-hidden="true">
+                    <span class="estado-impresora">Preparando</span>
+                    <span class="detalle-impresora">
+                        <span class="capas-impresora"></span>
+                        <span class="filamento-impresora">Cian</span>
+                    </span>
+                    <div class="progreso-impresora"></div>
+                </div>
 
                 <div class="colores-filamento" role="group" aria-labelledby="txt-color-filamento">
                     <p id="txt-color-filamento" class="colores-filamento-texto">Probá otro color de filamento</p>
@@ -215,39 +224,61 @@
             </div>
         </section>
 
-        <section id="nosotros" class="tarjeta">
-            <h2>Quiénes somos</h2>
-            <p class="texto">En ZUNOX 3D convertimos ideas en objetos reales. Trabajamos cada pedido a medida, desde el diseño hasta la última capa, cuidando los detalles y la terminación.</p>
+        <section id="nosotros" class="tarjeta seccion-proceso">
+            <div class="proceso-cabecera">
+                <h2>De tu idea a la pieza</h2>
+                <p class="texto">Convertimos tu idea en una pieza real, cuidando los detalles desde el diseño hasta la última capa.</p>
+            </div>
 
-            <ul class="lista-destacados">
-                <li>
-                    <span class="icono-destacado" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                    </span>
-                    <div>
-                        <h3>Diseño a medida</h3>
-                        <p>Partimos de tu idea, una foto o un modelo y lo adaptamos.</p>
+            <div class="proceso-cuerpo">
+                <div class="proceso-visual">
+                    <div class="proceso-marco">
+                        <img class="proceso-capa proceso-capa-0" src="imagenes/idea-boceto.webp" width="536" height="800" alt="Boceto inicial de una máscara para diseño a medida" fetchpriority="low" decoding="async">
+                        <img class="proceso-capa proceso-capa-1" src="imagenes/idea-malla.webp" width="536" height="800" alt="Malla 3D de la máscara lista para elegir filamento y color" fetchpriority="low" decoding="async">
+                        <img class="proceso-capa proceso-capa-2" src="imagenes/idea-pieza.webp" width="536" height="800" alt="Máscara terminada e impresa en 3D por ZUNOX 3D" fetchpriority="low" decoding="async">
+                        <div class="proceso-linea" aria-hidden="true"></div>
                     </div>
-                </li>
-                <li>
-                    <span class="icono-destacado" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7Z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>
-                    </span>
-                    <div>
-                        <h3>Filamentos y colores</h3>
-                        <p>PLA, PETG y más, en varios colores según la pieza.</p>
-                    </div>
-                </li>
-                <li>
-                    <span class="icono-destacado" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-                    </span>
-                    <div>
-                        <h3>Entrega por zona</h3>
-                        <p>Coordinamos envío o retiro según dónde estés.</p>
-                    </div>
-                </li>
-            </ul>
+                </div>
+
+                <ol class="proceso-pasos">
+                    <li>
+                        <button type="button" class="proceso-paso" data-paso="0" aria-pressed="true">
+                            <span class="icono-destacado" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                            </span>
+                            <span class="proceso-paso-contenido">
+                                <span class="proceso-paso-numero">Paso 1</span>
+                                <strong class="proceso-paso-titulo">Diseño a medida</strong>
+                                <span class="proceso-paso-texto">Partimos de tu idea, una foto o un modelo y lo adaptamos.</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="proceso-paso" data-paso="1" aria-pressed="false">
+                            <span class="icono-destacado" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7Z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>
+                            </span>
+                            <span class="proceso-paso-contenido">
+                                <span class="proceso-paso-numero">Paso 2</span>
+                                <strong class="proceso-paso-titulo">Filamentos y colores</strong>
+                                <span class="proceso-paso-texto">PLA, PETG y más, en varios colores según la pieza.</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="proceso-paso" data-paso="2" aria-pressed="false">
+                            <span class="icono-destacado" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                            </span>
+                            <span class="proceso-paso-contenido">
+                                <span class="proceso-paso-numero">Paso 3</span>
+                                <strong class="proceso-paso-titulo">Entrega por zona</strong>
+                                <span class="proceso-paso-texto">Coordinamos envío o retiro según dónde estés.</span>
+                            </span>
+                        </button>
+                    </li>
+                </ol>
+            </div>
         </section>
 
         <section id="catalogo" class="seccion-catalogo">
@@ -491,51 +522,67 @@
             <div id="panel-cuerpo" class="panel-cuerpo"></div>
         </dialog>
 
-        <section id="contacto" class="tarjeta">
+        <section id="contacto" class="tarjeta seccion-contacto">
             <h2>¿Qué querés imprimir?</h2>
             <p class="texto">Te respondemos por WhatsApp.</p>
 
             <form id="form-consulta" class="formulario">
-                <div class="fila-campos">
-                    <div class="campo">
-                        <label for="txt-nombre">Nombre</label>
-                        <input type="text" id="txt-nombre" name="nombre" placeholder="Tu nombre" maxlength="100" autocomplete="given-name" required>
+                <div class="campos-consulta">
+                    <div class="fila-campos">
+                        <div class="campo">
+                            <label for="txt-nombre">Nombre</label>
+                            <input type="text" id="txt-nombre" name="nombre" placeholder="Tu nombre" maxlength="100" autocomplete="given-name" required>
+                        </div>
+                        <div class="campo">
+                            <label for="txt-apellido">Apellido <span class="opcional">(opcional)</span></label>
+                            <input type="text" id="txt-apellido" name="apellido" placeholder="Tu apellido" maxlength="100" autocomplete="family-name">
+                        </div>
                     </div>
+
                     <div class="campo">
-                        <label for="txt-apellido">Apellido <span class="opcional">(opcional)</span></label>
-                        <input type="text" id="txt-apellido" name="apellido" placeholder="Tu apellido" maxlength="100" autocomplete="family-name">
+                        <label for="txt-correo">Mail <span class="opcional">(opcional)</span></label>
+                        <input type="email" id="txt-correo" name="correo" placeholder="ejemplo@correo.com" maxlength="300" autocomplete="email">
+                    </div>
+
+                    <div class="campo">
+                        <label for="txt-zona">Zona</label>
+                        <input type="text" id="txt-zona" name="zona" placeholder="Barrio o localidad" maxlength="100" autocomplete="address-level2" required>
+                    </div>
+
+                    <fieldset class="campo campo-grupo">
+                        <legend>Tipo de consulta</legend>
+                        <div class="grupo-radios">
+                            <label class="opcion-radio">
+                                <input type="radio" name="tipo" value="Pedido personalizado" checked required>
+                                <span>Pedido personalizado</span>
+                            </label>
+                            <label class="opcion-radio">
+                                <input type="radio" name="tipo" value="Producto del catálogo">
+                                <span>Producto del catálogo</span>
+                            </label>
+                            <label class="opcion-radio">
+                                <input type="radio" name="tipo" value="Otra consulta">
+                                <span>Otra consulta</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <div class="campo campo-descripcion">
+                        <label for="txt-descripcion">Descripción <span class="opcional">(opcional)</span></label>
+                        <textarea id="txt-descripcion" name="descripcion" placeholder="Contanos tu idea: qué es, tamaño, colores..." maxlength="500"></textarea>
                     </div>
                 </div>
 
-                <div class="campo">
-                    <label for="txt-correo">Mail <span class="opcional">(opcional)</span></label>
-                    <input type="email" id="txt-correo" name="correo" placeholder="ejemplo@correo.com" maxlength="300" autocomplete="email">
+                <div class="acciones-consulta">
+                    <button type="submit" id="btn-enviar-consulta" class="btn-principal btn-consultar-wa">
+                        <span class="btn-wa-icono-wrap" aria-hidden="true">
+                            <img class="btn-wa-icono" src="Iconos/whatsapp-icon.svg" alt="">
+                            <svg class="btn-wa-tilde" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></svg>
+                        </span>
+                        <span>Consultar por WhatsApp</span>
+                    </button>
+                    <p id="confirmacion-consulta" class="confirmacion-consulta" role="status" aria-live="polite"></p>
                 </div>
-
-                <div class="campo">
-                    <label for="txt-zona">Zona</label>
-                    <input type="text" id="txt-zona" name="zona" placeholder="Barrio o localidad" maxlength="100" autocomplete="address-level2" required>
-                </div>
-
-                <div class="campo">
-                    <label for="ddl-tipo">Tipo de consulta</label>
-                    <select id="ddl-tipo" name="tipo" required>
-                        <option value="Pedido personalizado">Pedido personalizado</option>
-                        <option value="Producto del catálogo">Producto del catálogo</option>
-                        <option value="Otra consulta">Otra consulta</option>
-                    </select>
-                </div>
-
-                <div class="campo">
-                    <label for="txt-descripcion">Descripción <span class="opcional">(opcional)</span></label>
-                    <textarea id="txt-descripcion" name="descripcion" placeholder="Contanos tu idea: qué es, tamaño, colores..." maxlength="500"></textarea>
-                </div>
-
-                <button type="submit" class="btn-secundario">
-                    <img src="Iconos/whatsapp-icon.svg" alt="">
-                    Consultar
-                </button>
-                <p id="confirmacion-consulta" class="confirmacion-consulta" role="status" aria-live="polite"></p>
             </form>
         </section>
     </main>
@@ -582,6 +629,7 @@
     </a>
 
     <script src="JavaScript/index.js" type="module"></script>
+    <script src="JavaScript/proceso.js" type="module"></script>
 </body>
 
 </html>

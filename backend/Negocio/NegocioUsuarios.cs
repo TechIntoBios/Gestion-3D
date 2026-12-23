@@ -28,11 +28,13 @@ public class NegocioUsuarios
             return null;
         }
 
-        var usuario = await daoUsuarios.ObtenerPorUsuario(nombreUsuario);
+        var usuario = await ObtenerActivo(nombreUsuario);
         var contrasenaCorrecta = VerificarContrasena(contrasena, usuario?.Password ?? HashFicticio.Value);
 
         return usuario is not null && contrasenaCorrecta ? usuario : null;
     }
+
+    public async Task<Usuarios?> ObtenerActivo(string nombreUsuario) => await daoUsuarios.ObtenerPorUsuario(nombreUsuario);
 
     private bool VerificarContrasena(string contrasena, string hash)
     {

@@ -54,13 +54,18 @@ public class NegocioMail
             return false;
         }
 
-        var (titulo, asunto, introduccion) = aviso == NegocioAvisoPedido.Nuevo
-            ? ("¡Tu pedido está registrado!",
+        var (titulo, asunto, introduccion) = aviso switch
+        {
+            NegocioAvisoPedido.Nuevo => ("¡Tu pedido está registrado!",
                $"Tu pedido #{pedido.numero} está registrado | ZUNOX 3D",
-               "Recibimos tu solicitud en ZUNOX 3D. Tu pedido quedó registrado y ya está en proceso.")
-            : ("Tu pedido cambió de estado",
+               "Recibimos tu solicitud en ZUNOX 3D. Tu pedido quedó registrado y ya está en proceso."),
+            NegocioAvisoPedido.Reenvio => ("Así está tu pedido",
+               $"Tu pedido #{pedido.numero}: seguimiento y detalle | ZUNOX 3D",
+               "Te compartimos el estado actual y el detalle de tu pedido en ZUNOX 3D."),
+            _ => ("Tu pedido cambió de estado",
                $"Tu pedido #{pedido.numero} está {pedido.estado?.ToLowerInvariant()} | ZUNOX 3D",
-               "Actualizamos el estado de tu pedido en ZUNOX 3D.");
+               "Actualizamos el estado de tu pedido en ZUNOX 3D.")
+        };
 
         return await enviar(cliente.Correo, asunto, Plantilla(asunto, Cuerpo(cliente, pedido, titulo, introduccion)));
     }

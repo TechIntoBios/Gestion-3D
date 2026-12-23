@@ -173,7 +173,10 @@ function mostrarFlotante() {
 window.addEventListener("scroll", mostrarFlotante, { passive: true });
 mostrarFlotante();
 
+// ===== Formulario de consulta =====
+
 const formConsulta = document.getElementById("form-consulta");
+const botonConsulta = document.getElementById("btn-enviar-consulta");
 const confirmacionConsulta = document.getElementById("confirmacion-consulta");
 
 formConsulta.addEventListener("submit", (evento) => {
@@ -189,6 +192,8 @@ formConsulta.addEventListener("submit", (evento) => {
 
     window.open(linkWhatsapp(completar(MENSAJES.formulario, datos)), "_blank", "noopener");
     confirmacionConsulta.textContent = "Abrimos WhatsApp con tu mensaje listo. Solo te falta tocar enviar.";
+    botonConsulta.classList.add("enviado");
+    setTimeout(() => botonConsulta.classList.remove("enviado"), 1800);
 });
 
 // ===== Header =====
@@ -385,32 +390,40 @@ iniciarEntrada();
 // ===== Impresora 3D del hero =====
 
 const impresora = document.querySelector(".impresora");
-const contadorCapas = impresora.querySelector(".contador-capas");
-const numeroCapa = contadorCapas.querySelector("span");
-const textoCapa = contadorCapas.firstChild;
-const totalCapas = contadorCapas.lastChild;
+const panelImpresora = impresora.querySelector(".panel-impresora");
+const estadoImpresora = panelImpresora.querySelector(".estado-impresora");
+const capasImpresora = panelImpresora.querySelector(".capas-impresora");
+const filamentoImpresora = panelImpresora.querySelector(".filamento-impresora");
 const botonesFilamento = impresora.querySelectorAll(".color-filamento");
 
 let impresora3D;
-let colorElegido = "--filamento-cian";
+let filamentoElegido = botonesFilamento[0];
 let avisarColor;
 
-function colorFilamento() {
-    return getComputedStyle(document.documentElement).getPropertyValue(colorElegido).trim();
+function datosFilamento() {
+    return {
+        color: getComputedStyle(document.documentElement).getPropertyValue(filamentoElegido.dataset.color).trim(),
+        nombre: filamentoElegido.getAttribute("aria-label")
+    };
 }
 
-function mostrarContador(impresas, retirando, capas) {
-    textoCapa.nodeValue = retirando ? "Pieza lista" : "Capa ";
-    numeroCapa.textContent = retirando ? "" : impresas;
-    totalCapas.nodeValue = retirando ? "" : ` / ${capas}`;
+function mostrarEstado(estado, impresas, capas, progreso) {
+    const capa = `Capa ${impresas} de ${capas}`;
+    if (estadoImpresora.textContent !== estado) {
+        estadoImpresora.textContent = estado;
+    }
+    if (capasImpresora.textContent !== capa) {
+        capasImpresora.textContent = capa;
+    }
+    panelImpresora.style.setProperty("--progreso-impresora", progreso);
 }
 
 botonesFilamento.forEach((boton) => {
     boton.addEventListener("click", () => {
-        colorElegido = boton.dataset.color;
-        document.documentElement.style.setProperty("--acento", `var(${colorElegido})`);
+        filamentoElegido = boton;
+        document.documentElement.style.setProperty("--acento", `var(${boton.dataset.color})`);
         botonesFilamento.forEach((b) => b.setAttribute("aria-pressed", String(b === boton)));
-        avisarColor?.(colorFilamento());
+        avisarColor?.(datosFilamento());
     });
 });
 
@@ -449,7 +462,7 @@ impresora.addEventListener("pointermove", (evento) => {
     }
     giro = limitar(arrastre.giro + (evento.clientX - arrastre.x) * 0.35, -GIRO_MAXIMO, GIRO_MAXIMO);
     inclinacion = limitar(arrastre.inclinacion - (evento.clientY - arrastre.y) * 0.15, INCLINACION_MINIMA, INCLINACION_MAXIMA);
-    if (Math.abs(evento.clientX - arrastre.x) > 12) {
+    if (Math.hypot(evento.clientX - arrastre.x, evento.clientY - arrastre.y) > 12) {
         impresora.classList.add("girada");
     }
 });
@@ -596,12 +609,16 @@ async function cargarImpresora3D() {
             canvas,
             contexto,
             obtenerGiro: () => ({ giro, inclinacion, manual: arrastre !== null || giroConTeclado }),
-            get color() { return colorFilamento(); },
+            get filamento() { return datosFilamento(); },
             alCambiarColor(avisar) {
                 avisarColor = avisar;
                 return () => { avisarColor = undefined; };
             },
-            alContar: mostrarContador,
+            alContar: mostrarEstado,
+            alLlegarColor({ color, nombre }) {
+                filamentoImpresora.textContent = nombre;
+                panelImpresora.style.setProperty("--muestra-panel", color);
+            },
             alPrimerCuadro() {
                 impresora.classList.add("modo-3d");
                 impresora.setAttribute("role", "group");

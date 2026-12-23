@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <title>Iniciar sesión | ZUNOX 3D</title>
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#10161E">
@@ -11,26 +11,23 @@
     <link rel="icon" href="/Iconos/logo.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="Css/estilos.css">
     <link rel="stylesheet" href="Css/login.css">
 </head>
 
-<body>
-    <header>
-        <div>
-            <div class="contenedor-logo">
-                <img src="Iconos/logo.svg" class="logo" alt="Logo">
-            </div>
-            <b>ZUNOX 3D</b>
-        </div>
-    </header>
-
+<body class="pagina-login">
     <main>
-        <section id="section-1">
-            <h1 class="p-2">Iniciar sesión</h1>
-        </section>
-
-        <section id="section-2">
-            <div class="contenedor-datos">
+        <div class="contenedor-datos tarjeta-login">
+            <div class="marca-panel">
+                <div class="contenedor-logo">
+                    <img src="Iconos/logo.svg" class="logo" alt="">
+                </div>
+                <b>ZUNOX 3D</b>
+            </div>
+            <div id="section-1">
+                <h1 class="p-2">Iniciar sesión</h1>
+            </div>
+            <div id="section-2">
                 <form id="formulario">
                     <label for="txt-usuario">Usuario</label>
                     <input type="text" id="txt-usuario" name="username" placeholder="Ingresá tu usuario" maxlength="30"
@@ -51,11 +48,9 @@
                     <button type="submit" id="btn-ingresar" class="btn-ingresar">Ingresar</button>
                 </form>
             </div>
-        </section>
+            <a class="volver-inicio" href="/">Volver al inicio</a>
+        </div>
     </main>
-
-    <footer>
-    </footer>
     <script src="JavaScript/login.js" type="module"></script>
 </body>
 </html>

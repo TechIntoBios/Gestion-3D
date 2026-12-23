@@ -1,0 +1,503 @@
+/* ===== Nosotros: De tu idea a la pieza ===== */
+
+.seccion-proceso .proceso-cabecera > .texto {
+    max-width: 60ch;
+}
+
+.proceso-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.proceso-visual {
+    display: flex;
+    justify-content: center;
+}
+
+/* Mismo fondo #10161E (var(--bg_card)) que las imágenes para que no se note el borde */
+.proceso-marco {
+    position: relative;
+    width: min(100%, 300px);
+    height: min(300px, 36svh);
+    overflow: hidden;
+    border-radius: var(--radius);
+    background-color: var(--bg_card);
+}
+
+.proceso-capa {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* Sin JS o con prefers-reduced-motion: la pieza final queda visible arriba */
+.proceso-capa-0 {
+    z-index: 1;
+}
+
+.proceso-capa-1 {
+    z-index: 2;
+}
+
+.proceso-capa-2 {
+    z-index: 3;
+}
+
+.proceso-linea {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(100%);
+}
+
+.proceso-linea::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: var(--text_main);
+}
+
+/* Modo interactivo (JS activo y sin reducir movimiento) */
+@media (prefers-reduced-motion: no-preference) {
+    html.js .seccion-proceso.proceso-activo .proceso-capa-1 {
+        clip-path: inset(calc((1 - var(--p1, 0)) * 100%) 0 0 0);
+    }
+
+    html.js .seccion-proceso.proceso-activo .proceso-capa-2 {
+        clip-path: inset(calc((1 - var(--p2, 0)) * 100%) 0 0 0);
+    }
+
+    /* En modo botones (< 1024px) cualquier capa puede entrar sobre la actual */
+    html.js .seccion-proceso.proceso-modo-botones .proceso-capa {
+        z-index: 1;
+        opacity: 0;
+        clip-path: inset(0 0 0 0);
+    }
+
+    html.js .seccion-proceso.proceso-modo-botones .proceso-capa.capa-base {
+        z-index: 2;
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+    }
+
+    html.js .seccion-proceso.proceso-modo-botones .proceso-capa.capa-entrante {
+        z-index: 3;
+        opacity: 1;
+        clip-path: inset(calc((1 - var(--p-entrada, 1)) * 100%) 0 0 0);
+    }
+
+    html.js .seccion-proceso.proceso-activo .proceso-linea {
+        opacity: var(--linea-opacidad, 0);
+        transform: translateY(calc((1 - var(--linea-pos, 0)) * 100%));
+    }
+}
+
+/* Con prefers-reduced-motion y JS: el botón elegido cambia la capa al instante */
+@media (prefers-reduced-motion: reduce) {
+    html.js .seccion-proceso.proceso-reducido .proceso-capa {
+        opacity: 0;
+    }
+
+    html.js .seccion-proceso.proceso-reducido .proceso-capa.capa-activa {
+        opacity: 1;
+    }
+}
+
+.proceso-pasos {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.proceso-paso {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius);
+    background-color: var(--bg_card_secondary);
+    color: var(--primary_hover);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+}
+
+.proceso-paso:hover {
+    border-color: var(--header_bg);
+}
+
+.proceso-paso:active {
+    transform: scale(0.99);
+}
+
+.proceso-paso[aria-pressed="true"] {
+    border-color: var(--text_main);
+}
+
+.proceso-paso-contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.proceso-paso-numero {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text_main);
+}
+
+.proceso-paso-titulo {
+    font-family: var(--fuente-titulos);
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--primary_hover);
+}
+
+.proceso-paso-texto {
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--header_bg);
+}
+
+/* Tablet y celular acostado (600px a 1023px): imagen arriba y los tres pasos debajo en fila */
+@media (min-width: 600px) and (max-width: 1023px) {
+    .proceso-marco {
+        height: min(380px, 52svh);
+    }
+
+    .proceso-pasos {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .proceso-paso {
+        flex-direction: column;
+        height: 100%;
+        padding: 14px;
+    }
+}
+
+/* Compu (desde 1024px): imagen sticky a un lado y pasos al otro */
+@media (min-width: 1024px) {
+    .seccion-proceso {
+        padding: 48px;
+    }
+
+    .proceso-cuerpo {
+        display: grid;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+        column-gap: 48px;
+        align-items: start;
+        margin-top: 32px;
+    }
+
+    .proceso-visual {
+        position: sticky;
+        top: max(84px, calc((100svh - 600px) / 2));
+        align-self: start;
+    }
+
+    .proceso-marco {
+        width: 100%;
+        height: min(600px, calc(100svh - 120px));
+        max-width: 100%;
+        max-height: none;
+    }
+
+    .proceso-pasos {
+        gap: 20px;
+    }
+
+    .proceso-paso {
+        padding: 24px;
+        gap: 16px;
+    }
+
+    .proceso-paso-titulo {
+        font-size: 20px;
+    }
+
+    .proceso-paso-texto {
+        font-size: 16px;
+    }
+}
+
+/* Al bajar, cada paso sube, se frena debajo del anterior y los tres terminan juntos al lado de la pieza */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .proceso-activo {
+        --marco: min(600px, calc(100svh - 120px));
+        --arriba: max(84px, calc((100svh - 600px) / 2));
+        --alto-paso: 148px;
+        --salto: calc(var(--alto-paso) + 16px);
+        --aire: max(0px, calc((var(--marco) - 2 * var(--salto) - var(--alto-paso)) / 2));
+        --tramo: 36svh;
+    }
+
+    .proceso-activo .proceso-pasos {
+        gap: 0;
+    }
+
+    /* Pausa final con los tres pasos a la vista. El 0.4 también está en proceso.js (TRAMOS). */
+    .proceso-activo .proceso-pasos::after {
+        content: "";
+        height: calc(var(--tramo) * 0.4);
+    }
+
+    /* El margen de abajo reserva el lugar de los pasos que siguen: así se sueltan todos a la vez */
+    .proceso-activo .proceso-pasos li {
+        height: var(--alto-paso);
+        top: calc(var(--arriba) + var(--aire) + var(--n) * var(--salto));
+        margin-bottom: calc((2 - var(--n)) * var(--salto) + var(--aire));
+    }
+
+    .proceso-activo .proceso-paso {
+        height: 100%;
+        align-items: center;
+    }
+
+    .proceso-activo .proceso-pasos li:nth-child(1) {
+        --n: 0;
+        margin-top: var(--aire);
+    }
+
+    .proceso-activo .proceso-pasos li:nth-child(2) {
+        --n: 1;
+        margin-top: calc(var(--tramo) + 16px - 2 * var(--salto) - var(--aire));
+    }
+
+    .proceso-activo .proceso-pasos li:nth-child(3) {
+        --n: 2;
+        margin-top: calc(var(--tramo) + 16px - var(--salto) - var(--aire));
+    }
+}
+
+/* En ventanas muy bajas los tres no entran juntos: ahí pasan de largo */
+@media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+    .proceso-activo .proceso-pasos li {
+        position: sticky;
+    }
+}
+
+/* ===== Contacto: consulta ===== */
+
+.seccion-contacto .formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.campos-consulta {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.campo-grupo {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.campo-grupo legend {
+    font-size: 15px;
+    color: var(--primary_hover);
+    margin-bottom: 8px;
+}
+
+.grupo-radios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.opcion-radio {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-text);
+    background-color: var(--bg_text);
+    color: var(--primary_hover);
+    font-size: 15px;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+}
+
+.opcion-radio input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.opcion-radio:hover {
+    border-color: var(--header_bg);
+}
+
+.opcion-radio:active {
+    transform: scale(0.98);
+}
+
+.opcion-radio:has(:checked) {
+    border-color: var(--text_main);
+    background-color: color-mix(in srgb, var(--text_main) 10%, var(--bg_text));
+    color: var(--primary_light);
+}
+
+.opcion-radio:has(:focus-visible) {
+    outline: 2px solid var(--text_main);
+    outline-offset: 2px;
+}
+
+/* Botón principal de WhatsApp y confirmación */
+.acciones-consulta {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.btn-consultar-wa {
+    min-height: 48px;
+    padding-inline: 20px;
+    font-weight: 700;
+}
+
+.btn-wa-icono-wrap {
+    position: relative;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-wa-icono,
+.btn-wa-tilde {
+    position: absolute;
+    inset: 0;
+    width: 20px;
+    height: 20px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.btn-wa-icono {
+    filter: brightness(0);
+    opacity: 1;
+    transform: scale(1);
+}
+
+.btn-wa-tilde {
+    fill: none;
+    stroke: var(--bg_primary);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.7);
+}
+
+.btn-consultar-wa.enviado .btn-wa-icono {
+    opacity: 0;
+    transform: scale(0.7);
+}
+
+.btn-consultar-wa.enviado .btn-wa-tilde {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.acciones-consulta .confirmacion-consulta {
+    margin-top: 0;
+}
+
+.acciones-consulta .confirmacion-consulta:not(:empty) {
+    margin-top: 0;
+}
+
+@media (max-width: 359px) {
+    .btn-consultar-wa {
+        font-size: 15px;
+        padding-inline: 12px;
+    }
+}
+
+@media (min-width: 600px) {
+    .btn-consultar-wa {
+        width: auto;
+        align-self: flex-start;
+        padding-inline: 28px;
+    }
+}
+
+/* Compu (desde 1024px): los datos a la izquierda, la consulta a la derecha */
+@media (min-width: 1024px) {
+    #contacto.seccion-contacto > .formulario {
+        margin-top: 32px;
+    }
+
+    .campos-consulta,
+    .acciones-consulta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 48px;
+    }
+
+    .campos-consulta {
+        grid-template-rows: auto auto 1fr;
+        align-items: start;
+    }
+
+    .campos-consulta > * {
+        grid-column: 1;
+    }
+
+    .campos-consulta > .campo-grupo {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .campos-consulta > .campo-descripcion {
+        grid-column: 2;
+        grid-row: 2 / 4;
+        align-self: stretch;
+    }
+
+    .campo-descripcion textarea {
+        flex: 1;
+    }
+
+    .acciones-consulta > * {
+        grid-column: 2;
+        justify-self: start;
+    }
+}

@@ -1,5 +1,5 @@
 import { mensajeError, pedirApi } from "./api.js";
-import { crearOption, formatoPesos, mostrarMensaje } from "./funciones.js";
+import { crearOption, formatoPesos, mostrarMensaje, nombreCompleto } from "./funciones.js";
 import { exigirSesion } from "./sesion.js";
 
 const lblMensaje = document.getElementById("lbl-mensaje");
@@ -10,6 +10,8 @@ const lblTotal = document.getElementById("lbl-total");
 const formulario = document.getElementById("formulario");
 
 let categorias = [];
+// Si se corta la conexión y se reintenta lo mismo, el servidor reconoce la clave y no duplica el pedido.
+let intento = { contenido: "", clave: "" };
 let productos = [];
 
 async function cargarCategorias() {
@@ -118,6 +120,8 @@ function agregarFilaProducto() {
     actualizarSubtotal();
 }
 
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
 formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
 
@@ -143,26 +147,45 @@ formulario.addEventListener("submit", async (evento) => {
             zona: datos.get("txt-zona")
         },
         pedido: {
-            nota: datos.get("txt-nota") || null
+            nota: datos.get("txt-nota") || null,
+            seguimiento: datos.get("txt-seguimiento").trim() || null
         },
         detalle
     };
 
+    const contenido = JSON.stringify(compra);
+    if (contenido !== intento.contenido) {
+        intento = { contenido, clave: crypto.randomUUID() };
+    }
+    compra.intento = intento.clave;
+
     const btnGuardar = formulario.querySelector('button[type="submit"]');
     btnGuardar.disabled = true;
+    btnGuardar.dataset.estado = "guardando";
     mostrarMensaje(lblMensaje, "Guardando...");
 
-    const resultado = await pedirApi("/Compras/guardar", { metodo: "POST", cuerpo: compra });
-    btnGuardar.disabled = false;
+    // La espera mínima deja ver el giro aunque el servidor responda enseguida.
+    const [resultado] = await Promise.all([
+        pedirApi("/Compras/guardar", { metodo: "POST", cuerpo: compra }),
+        esperar(700)
+    ]);
 
     if (!resultado.ok) {
+        delete btnGuardar.dataset.estado;
+        btnGuardar.disabled = false;
         mostrarMensaje(lblMensaje, mensajeError(resultado, "No se pudo guardar el pedido."), false);
         return;
     }
 
+    intento = { contenido: "", clave: "" };
+    btnGuardar.dataset.estado = "guardado";
+    mostrarMensaje(lblMensaje, "");
+    await esperar(800);
+
     limpiarFormulario();
-    mostrarMensaje(lblMensaje, resultado.datos.mensaje, true);
     mostrarPedidoGuardado(resultado.datos);
+    delete btnGuardar.dataset.estado;
+    btnGuardar.disabled = false;
 });
 
 const dlgPedidoGuardado = document.getElementById("dlg-pedido-guardado");
@@ -206,28 +229,35 @@ function limpiarFormulario() {
     formulario.reset();
     contenedorProductos.querySelectorAll(".sub-contenedor-productos").forEach((fila) => fila.remove());
     agregarFilaProducto();
-    chkClienteExistente.dispatchEvent(new Event("change"));
+    abrirBuscador(false);
 }
 
 btnAgregar.addEventListener("click", agregarFilaProducto);
 
-const chkClienteExistente = document.getElementById("chk-cliente-existente");
+const barraBuscador = document.getElementById("barra-buscador");
+const btnAbrirBuscador = document.getElementById("btn-abrir-buscador");
 const txtBuscarTelefono = document.getElementById("txt-buscar-telefono");
 const btnBuscarCliente = document.getElementById("btn-buscar-cliente");
 const lblBusqueda = document.getElementById("lbl-busqueda");
 
-chkClienteExistente.addEventListener("change", () => {
-    const habilitado = chkClienteExistente.checked;
+function abrirBuscador(abrir) {
+    barraBuscador.classList.toggle("abierta", abrir);
+    btnAbrirBuscador.setAttribute("aria-expanded", String(abrir));
 
-    txtBuscarTelefono.disabled = !habilitado;
-    btnBuscarCliente.disabled = !habilitado;
-    mostrarMensaje(lblBusqueda, "");
-
-    if (habilitado) {
-        txtBuscarTelefono.focus();
-    }
-    else {
+    if (!abrir) {
         txtBuscarTelefono.value = "";
+        mostrarMensaje(lblBusqueda, "");
+    }
+}
+
+btnAbrirBuscador.addEventListener("click", () => {
+    abrirBuscador(true);
+    txtBuscarTelefono.focus();
+});
+
+barraBuscador.addEventListener("focusout", (evento) => {
+    if (!barraBuscador.contains(evento.relatedTarget) && txtBuscarTelefono.value.trim() === "") {
+        abrirBuscador(false);
     }
 });
 
@@ -242,7 +272,7 @@ async function buscarCliente() {
     btnBuscarCliente.disabled = true;
 
     const resultado = await pedirApi(`/Clientes/por_telefono/${encodeURIComponent(telefono)}`);
-    btnBuscarCliente.disabled = !chkClienteExistente.checked;
+    btnBuscarCliente.disabled = false;
 
     if (!resultado.ok) {
         mostrarMensaje(lblBusqueda, mensajeError(resultado, "No se pudo buscar el cliente."), false);
@@ -255,7 +285,7 @@ async function buscarCliente() {
     formulario.elements["txt-correo"].value = cliente.correo ?? "";
     formulario.elements["txt-telefono"].value = cliente.telefono;
     formulario.elements["txt-zona"].value = cliente.zona;
-    mostrarMensaje(lblBusqueda, `Cliente encontrado: ${cliente.nombre} ${cliente.apellido}.`, true);
+    mostrarMensaje(lblBusqueda, `Cliente encontrado: ${nombreCompleto(cliente)}.`, true);
 }
 
 btnBuscarCliente.addEventListener("click", buscarCliente);
@@ -264,6 +294,10 @@ txtBuscarTelefono.addEventListener("keydown", (evento) => {
     if (evento.key === "Enter") {
         evento.preventDefault();
         buscarCliente();
+    }
+    else if (evento.key === "Escape") {
+        btnAbrirBuscador.focus();
+        abrirBuscador(false);
     }
 });
 

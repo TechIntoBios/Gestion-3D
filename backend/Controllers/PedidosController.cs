@@ -14,6 +14,44 @@ public class PedidosController : ControllerBase
 
     public PedidosController(NegocioPedidos pedidos) => negocioPedidos = pedidos;
 
+    [HttpGet("listar")]
+    public async Task<IActionResult> listar() => Ok(await negocioPedidos.listar());
+
+    [HttpGet("por_id/{idPedido:guid}")]
+    public async Task<IActionResult> buscarPorId(Guid idPedido)
+    {
+        var seguimiento = await negocioPedidos.buscarPorId(idPedido);
+        return seguimiento is null ? NotFound(new { mensaje = "El pedido no existe." }) : Ok(seguimiento);
+    }
+
+    [HttpPost("{idPedido:guid}/reenviar_mail")]
+    public async Task<IActionResult> reenviarMail(Guid idPedido)
+    {
+        var resultado = await negocioPedidos.reenviarMail(idPedido);
+        if (resultado is null)
+        {
+            return NotFound(new { mensaje = "El pedido no existe." });
+        }
+
+        var (correo, ultimoMail, segundos) = resultado.Value;
+        if (correo is null)
+        {
+            return BadRequest(new { mensaje = "El cliente no tiene correo." });
+        }
+
+        if (segundos > 0)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { mensaje = $"Ya salió un mail hace un momento. Probá de nuevo en {segundos} segundos.", segundos });
+        }
+
+        if (ultimoMail is null)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { mensaje = "No se pudo reenviar el mail." });
+        }
+
+        return Ok(new { ultimoMail, mensaje = $"Mail reenviado a {correo}." });
+    }
+
     [HttpGet("por_telefono/{telefono}")]
     public async Task<IActionResult> buscarPorTelefono(string telefono)
     {

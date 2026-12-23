@@ -19,6 +19,15 @@ public static class NegocioCabecerasSeguridad
         cabeceras["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
         cabeceras["Cross-Origin-Opener-Policy"] = "same-origin";
 
+        if (contexto.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            contexto.Response.OnStarting(() =>
+            {
+                contexto.Response.Headers.CacheControl = "no-store";
+                return Task.CompletedTask;
+            });
+        }
+
         if (produccion)
         {
             cabeceras.StrictTransportSecurity = "max-age=63072000; includeSubDomains";

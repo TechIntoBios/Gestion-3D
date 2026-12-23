@@ -1,7 +1,9 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Entidades;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Negocio;
@@ -11,6 +13,7 @@ public sealed class NegocioJwt
     public const string NombreCookie = "__Host-zunox_sesion";
     private const int BytesMinimosClave = 32;
     private const int DuracionPorDefectoHoras = 8;
+    private const string ClaimHuella = "huella_contrasena";
 
     private readonly SymmetricSecurityKey clave;
     private readonly string emisor;
@@ -59,6 +62,7 @@ public sealed class NegocioJwt
             Subject = new ClaimsIdentity(
             [
                 new Claim(JwtRegisteredClaimNames.UniqueName, usuario.Usuario),
+                new Claim(ClaimHuella, Huella(usuario.Password)),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             ]),
             Expires = DateTime.UtcNow.AddHours(DuracionHoras),
@@ -70,4 +74,26 @@ public sealed class NegocioJwt
         var manejador = new JwtSecurityTokenHandler();
         return manejador.WriteToken(manejador.CreateToken(descriptor));
     }
+
+    public async Task ValidarSesion(TokenValidatedContext contexto)
+    {
+        var nombre = contexto.Principal?.Identity?.Name;
+        var huella = contexto.Principal?.FindFirst(ClaimHuella)?.Value;
+        if (string.IsNullOrEmpty(nombre) || string.IsNullOrEmpty(huella))
+        {
+            contexto.Fail("La sesión no es válida.");
+            return;
+        }
+
+        var negocioUsuarios = contexto.HttpContext.RequestServices.GetRequiredService<NegocioUsuarios>();
+        var usuario = await negocioUsuarios.ObtenerActivo(nombre);
+        if (usuario is null || !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(huella), Encoding.UTF8.GetBytes(Huella(usuario.Password))))
+        {
+            contexto.Fail("La sesión no es válida.");
+        }
+    }
+
+    private string Huella(string hash) =>
+        Base64UrlEncoder.Encode(HMACSHA256.HashData(clave.Key, Encoding.UTF8.GetBytes(hash)));
 }

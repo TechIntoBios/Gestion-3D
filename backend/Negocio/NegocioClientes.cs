@@ -14,7 +14,7 @@ public class NegocioClientes
     public static Clientes validar(ClientesRequest datos)
     {
         var nombre = NegocioValidaciones.textoRequerido(datos.nombre, "El nombre", 100);
-        var apellido = NegocioValidaciones.textoRequerido(datos.apellido, "El apellido", 100);
+        var apellido = NegocioValidaciones.textoOpcional(datos.apellido, "El apellido", 100) ?? "";
         NegocioValidaciones.sinNumeros(nombre, "El nombre");
         NegocioValidaciones.sinNumeros(apellido, "El apellido");
 

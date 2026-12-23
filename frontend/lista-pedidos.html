@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Pedidos | ZUNOX 3D</title>
+    <meta name="theme-color" content="#10161E">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/Iconos/logo.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link href="Css/estilos.css" rel="stylesheet">
+    <link href="Css/lista-pedidos.css" rel="stylesheet">
+</head>
+
+<body class="pagina-lista">
+    <header class="panel-header">
+        <div class="marca-panel">
+            <div class="contenedor-logo">
+                <img src="Iconos/logo.svg" class="logo" alt="">
+            </div>
+            <b>ZUNOX 3D</b>
+        </div>
+        <nav id="panel-menu" class="panel-menu" aria-label="Menú del panel">
+            <a href="pedidos" class="item-menu" aria-label="Pedidos" aria-current="page">
+                <img src="Iconos/pedidos.svg" alt="">
+                <span class="item-menu-texto">Pedidos</span>
+            </a>
+            <a href="nuevo-pedido" class="item-menu" aria-label="Nuevo pedido">
+                <img src="Iconos/nuevo-pedido.svg" alt="">
+                <span class="item-menu-texto">Nuevo pedido</span>
+            </a>
+            <a href="seguimientos" class="item-menu" aria-label="Seguimiento">
+                <img src="Iconos/seguimiento.svg" alt="">
+                <span class="item-menu-texto">Seguimiento</span>
+            </a>
+            <a href="productos" class="item-menu" aria-label="Catálogo">
+                <img src="Iconos/catalogo.svg" alt="">
+                <span class="item-menu-texto">Catálogo</span>
+            </a>
+        </nav>
+        <button type="button" id="btn-cerrar-sesion" class="item-menu item-cerrar-sesion" aria-label="Cerrar sesión">
+            <img src="Iconos/salida.svg" alt="">
+            <span class="item-menu-texto">Cerrar sesión</span>
+        </button>
+    </header>
+
+    <main>
+        <header class="lista-encabezado">
+            <div class="lista-titulo-bloque">
+                <h1>Pedidos</h1>
+                <p class="p-3">Tocá cualquier pedido para ver y actualizar el seguimiento.</p>
+            </div>
+            <a href="nuevo-pedido" class="lista-btn-primario">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Nuevo pedido
+            </a>
+        </header>
+
+        <section class="lista-controles" aria-label="Filtros y búsqueda">
+            <div class="lista-filtros-envoltorio">
+                <div class="lista-filtros" id="filtros-lista" role="group" aria-label="Filtrar por estado">
+                    <div class="lista-filtros-indicador lista-sin-animacion" id="filtros-indicador" aria-hidden="true"></div>
+                    <button type="button" class="lista-btn-filtro" data-filtro="todos" aria-pressed="true">
+                        <span>Todos</span>
+                        <span class="lista-filtro-contador" data-contador="todos">0</span>
+                    </button>
+                    <button type="button" class="lista-btn-filtro" data-filtro="pendiente" aria-pressed="false">
+                        <span>Pendientes</span>
+                        <span class="lista-filtro-contador" data-contador="pendiente">0</span>
+                    </button>
+                    <button type="button" class="lista-btn-filtro" data-filtro="realizado" aria-pressed="false">
+                        <span>Realizados</span>
+                        <span class="lista-filtro-contador" data-contador="realizado">0</span>
+                    </button>
+                    <button type="button" class="lista-btn-filtro" data-filtro="cancelado" aria-pressed="false">
+                        <span>Cancelados</span>
+                        <span class="lista-filtro-contador" data-contador="cancelado">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="lista-buscador">
+                <label class="lista-sr-only" for="input-busqueda">Buscar por cliente, teléfono o número de pedido</label>
+                <svg class="lista-buscador-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="search"
+                    id="input-busqueda"
+                    class="lista-buscador-input"
+                    placeholder="Buscar por nombre, teléfono o número..."
+                    autocomplete="off"
+                >
+                <button type="button" id="btn-limpiar-input" class="lista-btn-limpiar" aria-label="Limpiar búsqueda" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <p id="resumen-resultados" class="lista-resumen" role="status" aria-live="polite">Cargando pedidos...</p>
+
+        <section id="tabla-envoltorio" class="lista-tabla-envoltorio" aria-label="Listado de pedidos" hidden>
+            <table class="lista-tabla">
+                <thead>
+                    <tr>
+                        <th scope="col" class="lista-col-pedido">Pedido</th>
+                        <th scope="col" class="lista-col-cliente">Cliente</th>
+                        <th scope="col" class="lista-col-estado">Estado</th>
+                        <th scope="col" class="lista-col-obs">Observación</th>
+                        <th scope="col" class="lista-col-fecha">Fecha</th>
+                        <th scope="col" class="lista-col-total">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-pedidos"></tbody>
+            </table>
+        </section>
+
+        <section id="lista-tarjetas" class="lista-tarjetas" aria-label="Listado de pedidos en tarjetas" hidden></section>
+
+        <section id="estado-vacio" class="lista-estado-vacio" hidden>
+            <div class="lista-estado-vacio-icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            <h2 id="vacio-titulo">Sin resultados</h2>
+            <p id="vacio-texto">No encontramos pedidos que coincidan con tu búsqueda.</p>
+            <div class="lista-estado-vacio-acciones">
+                <button type="button" id="btn-limpiar-vacio" class="lista-btn-secundario" hidden>Limpiar búsqueda</button>
+                <button type="button" id="btn-reintentar" class="lista-btn-secundario" hidden>Reintentar</button>
+                <a href="nuevo-pedido" id="lnk-nuevo-vacio" class="lista-btn-primario" hidden>Nuevo pedido</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="JavaScript/menu.js" type="module"></script>
+    <script src="JavaScript/lista-pedidos.js" type="module"></script>
+</body>
+
+</html>

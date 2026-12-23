@@ -1,5 +1,5 @@
 # robots.txt de ZUNOX 3D
-# Las páginas internas (/ingresar, /pedidos, /productos, /seguimientos, /seguimiento) NO se bloquean acá a propósito:
+# Las páginas internas (/ingresar, /pedidos, /nuevo-pedido, /productos, /seguimientos, /seguimiento) NO se bloquean acá a propósito:
 # ya mandan "noindex" y Google tiene que poder leerlo. Solo se bloquea la API.
 User-agent: *
 Allow: /

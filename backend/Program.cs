@@ -65,7 +65,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             {
                 contexto.Token = contexto.Request.Cookies[NegocioJwt.NombreCookie];
                 return Task.CompletedTask;
-            }
+            },
+            OnTokenValidated = negocioJwt.ValidarSesion
         };
     });
 

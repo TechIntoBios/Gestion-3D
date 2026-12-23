@@ -77,9 +77,10 @@ Mucho de lo que usamos lo **aprendimos por nuestra cuenta**: seguridad de sesion
 
 ### Panel de administración (requiere iniciar sesión)
 
+- **Pedidos:** todos los pedidos en una lista, con filtro por estado (pendiente, realizado, cancelado) y buscador; cada uno abre su seguimiento.
 - **Nuevo pedido:** busca al cliente por teléfono (o lo crea), elige productos y cantidades, y guarda todo junto.
 - **Productos y categorías:** alta, edición, activar y desactivar.
-- **Seguimiento:** busca los pedidos de un cliente, cambia el estado (pendiente, realizado, cancelado), escribe una observación y edita los datos de contacto.
+- **Seguimiento:** busca los pedidos de un cliente, cambia el estado (pendiente, realizado, cancelado), escribe una observación, edita los datos de contacto y **reenvía el mail** al cliente.
 - **Aviso por mail** al cliente cuando cambia el estado de su pedido.
 
 ## Capturas
@@ -146,7 +147,7 @@ flowchart TB
 
 **Un pedido de punta a punta**
 
-1. El administrador carga el pedido en `/pedidos`.
+1. El administrador carga el pedido en `/nuevo-pedido`.
 2. `ComprasController` lo recibe y `NegocioCompras` valida productos, cantidades y precios.
 3. La base guarda cliente, pedido y detalle en una sola operación.
 4. El cliente recibe su **link de seguimiento** y puede abrirlo en `/seguimiento`.
@@ -183,7 +184,8 @@ Gestion-3D/
 ├── frontend/                      Sitio y paneles (sin framework)
 │   ├── index.html                 Inicio público
 │   ├── login.html                 Ingreso             → /ingresar
-│   ├── admin.html                 Nuevo pedido        → /pedidos
+│   ├── lista-pedidos.html         Todos los pedidos   → /pedidos
+│   ├── admin.html                 Nuevo pedido        → /nuevo-pedido
 │   ├── products.html              Catálogo            → /productos
 │   ├── tracking-admin.html        Seguimiento admin   → /seguimientos
 │   ├── tracking.html              Seguimiento cliente → /seguimiento?id=...
@@ -285,7 +287,10 @@ Todas las rutas empiezan con `/api`. Salvo las marcadas como públicas, exigen s
 | | `GET /Auth/sesion` | sesión | Indica si la sesión sigue activa |
 | Clientes | `GET /Clientes/por_telefono/{telefono}` | sesión | Busca un cliente |
 | | `PUT /Clientes/{id}` | sesión | Edita los datos de contacto |
-| Pedidos | `GET /Pedidos/por_telefono/{telefono}` | sesión | Pedidos de un cliente |
+| Pedidos | `GET /Pedidos/listar` | sesión | Todos los pedidos, sin el detalle |
+| | `GET /Pedidos/por_id/{id}` | sesión | Un pedido, con su cliente y sus otros pedidos |
+| | `GET /Pedidos/por_telefono/{telefono}` | sesión | Pedidos de un cliente |
+| | `POST /Pedidos/{id}/reenviar_mail` | sesión | Reenvía el mail (una vez por minuto como máximo) |
 | | `PUT /Pedidos/{id}/estado` | sesión | Cambia el estado y avisa por mail |
 | | `GET /Pedidos/publico/{id}` | **público** | Seguimiento del cliente (datos parcialmente ocultos) |
 | Compras | `POST /Compras/guardar` | sesión | Guarda cliente, pedido y detalle juntos |
@@ -302,7 +307,8 @@ Todas las rutas empiezan con `/api`. Salvo las marcadas como públicas, exigen s
 |---|---|
 | Inicio | `/` |
 | Ingreso | `/ingresar` |
-| Nuevo pedido | `/pedidos` |
+| Pedidos | `/pedidos` |
+| Nuevo pedido | `/nuevo-pedido` |
 | Productos | `/productos` |
 | Seguimiento (administración) | `/seguimientos` |
 | Seguimiento (cliente) | `/seguimiento?id=…` |
@@ -313,6 +319,7 @@ Todas las rutas empiezan con `/api`. Salvo las marcadas como públicas, exigen s
 Pensamos la seguridad desde el principio, porque el sistema guarda datos personales de clientes.
 
 - **Sesión con JWT en una cookie `HttpOnly`, `Secure` y `SameSite=Strict`** (nombre `__Host-…`): el JavaScript de la página no puede leerla.
+- **Sesión validada en cada pedido a la API:** si cambia la contraseña o se desactiva el usuario, las sesiones abiertas dejan de servir.
 - **Contraseñas cifradas con BCrypt**; nunca se guardan en texto plano.
 - **Protección contra fuerza bruta:** tras 10 intentos fallidos, se bloquea ese usuario desde esa IP durante 15 minutos, además de un límite de pedidos por minuto.
 - **Acceso cerrado por defecto:** toda ruta exige sesión salvo las marcadas como públicas.
@@ -361,7 +368,6 @@ Si te interesa algo así para tu negocio, escribinos.
 ## Próximos pasos
 
 - Pruebas automáticas del backend.
-- Botón para **reenviar el mail de aviso** desde el seguimiento de administración.
 - Cambio de contraseña desde el panel y soporte para varios usuarios.
 - Páginas `404`, `robots.txt` y `favicon.ico`.
 - Vista previa al compartir el link por WhatsApp (Open Graph).

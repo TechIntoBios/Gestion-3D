@@ -3,9 +3,9 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <title>Nuevo Registro</title>
+    <title>Nuevo pedido | ZUNOX 3D</title>
     <meta name="theme-color" content="#10161E">
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/Iconos/logo.svg" type="image/svg+xml">
@@ -15,140 +15,158 @@
 </head>
 
 <body class="pagina-admin">
-    <header>
-        <div>
+    <header class="panel-header">
+        <div class="marca-panel">
             <div class="contenedor-logo">
-                <img src="Iconos/logo.svg" class="logo">
+                <img src="Iconos/logo.svg" class="logo" alt="">
             </div>
             <b>ZUNOX 3D</b>
         </div>
-        <div class="menu-opciones">
-            <button type="button" id="btn-menu" class="salida" aria-label="Abrir menú" aria-haspopup="true" aria-expanded="false" aria-controls="panel-menu">
-                <span>
-                    <img src="Iconos/puntos.svg" alt="">
-                </span>
-            </button>
-            <nav id="panel-menu" class="panel-menu" aria-label="Menú" hidden>
-                <a href="seguimientos" class="item-menu">
-                    <img src="Iconos/calendario-reloj.svg" alt="">
-                    Seguimiento de pedidos
-                </a>
-                <a href="productos" class="item-menu">
-                    <img src="Iconos/lista-del-portapapeles.svg" alt="">
-                    Productos
-                </a>
-                <hr>
-                <button type="button" id="btn-cerrar-sesion" class="item-menu item-cerrar-sesion">
-                    <img src="Iconos/salida.svg" alt="">
-                    Cerrar sesión
-                </button>
-            </nav>
-        </div>
+        <nav id="panel-menu" class="panel-menu" aria-label="Menú del panel">
+            <a href="pedidos" class="item-menu" aria-label="Pedidos">
+                <img src="Iconos/pedidos.svg" alt="">
+                <span class="item-menu-texto">Pedidos</span>
+            </a>
+            <a href="nuevo-pedido" class="item-menu" aria-label="Nuevo pedido" aria-current="page">
+                <img src="Iconos/nuevo-pedido.svg" alt="">
+                <span class="item-menu-texto">Nuevo pedido</span>
+            </a>
+            <a href="seguimientos" class="item-menu" aria-label="Seguimiento">
+                <img src="Iconos/seguimiento.svg" alt="">
+                <span class="item-menu-texto">Seguimiento</span>
+            </a>
+            <a href="productos" class="item-menu" aria-label="Catálogo">
+                <img src="Iconos/catalogo.svg" alt="">
+                <span class="item-menu-texto">Catálogo</span>
+            </a>
+        </nav>
+        <button type="button" id="btn-cerrar-sesion" class="item-menu item-cerrar-sesion" aria-label="Cerrar sesión">
+            <img src="Iconos/salida.svg" alt="">
+            <span class="item-menu-texto">Cerrar sesión</span>
+        </button>
     </header>
 
     <main>
         <form id="formulario">
             <section id="section-1">
-                <p class="p-1">
-                    NUEVO PEDIDO
-                </p>
-                <p class="p-2">
-                    Nuevo Registro
-                </p>
+                <h1 class="p-2">Nuevo pedido</h1>
                 <p class="p-3">
                     Ingresá los datos y los productos del pedido.
                 </p>
             </section>
             <section id="section-2">
                 <div class="contenedor-datos">
-                    <h4>Datos de contacto</h4>
+                    <h2>Datos de contacto</h2>
                     <div class="buscador-cliente">
-                        <label class="interruptor">
-                            <input type="checkbox" id="chk-cliente-existente" role="switch">
-                            <span class="interruptor-pista" aria-hidden="true"></span>
-                            <span class="interruptor-texto">Cliente existente</span>
-                        </label>
-                        <div class="fila-buscador">
-                            <input type="tel" id="txt-buscar-telefono" placeholder="Buscar por teléfono" inputmode="numeric" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" aria-label="Teléfono del cliente" disabled>
-                            <button type="button" id="btn-buscar-cliente" class="btn-buscar" disabled>Buscar</button>
+                        <div id="barra-buscador" class="barra-buscador">
+                            <button type="button" id="btn-abrir-buscador" class="btn-lupa" aria-label="Buscar cliente existente" aria-expanded="false" aria-controls="txt-buscar-telefono">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M20 20l-3.8-3.8"/>
+                                </svg>
+                            </button>
+                            <!-- form="" lo deja afuera del pedido: un teléfono a medio escribir no impide guardar -->
+                            <input type="tel" id="txt-buscar-telefono" form="" placeholder="Teléfono del cliente" inputmode="numeric" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" aria-label="Teléfono del cliente">
+                            <button type="button" id="btn-buscar-cliente" class="btn-buscar">Buscar</button>
                         </div>
+                        <span class="texto-buscador" aria-hidden="true">Buscar cliente existente</span>
                         <p id="lbl-busqueda" class="mensaje-busqueda" role="status" aria-live="polite"></p>
                     </div>
                     <div class="sub-contenedor-datos">
-                        <div>
-                            <p>
-                                Nombre
-                            </p>
+                        <label class="campo">
+                            <span>Nombre</span>
                             <input type="text" name="txt-nombre" placeholder="Ingresá el nombre" maxlength="100" pattern="[^0-9]+" title="El nombre no puede contener números" required>
-                        </div>
-                        <div class="apellido">
-                            <p>
-                                Apellido
-                            </p>
-                            <input type="text" name="txt-apellido" placeholder="Ingresá el apellido" maxlength="100" pattern="[^0-9]+" title="El apellido no puede contener números" required>
-                        </div>
+                        </label>
+                        <label class="campo">
+                            <span>Apellido (opcional)</span>
+                            <input type="text" name="txt-apellido" placeholder="Ingresá el apellido" maxlength="100" pattern="[^0-9]+" title="El apellido no puede contener números">
+                        </label>
                     </div>
-                    <p>Mail (opcional)</p>
-                    <input type="email" name="txt-correo" placeholder="ejemplo@correo.com" maxlength="300">
-                    <p>Teléfono</p>
-                    <input type="tel" name="txt-telefono" placeholder="1123456789" minlength="10" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" required>
-                    <p>Zona</p>
-                    <input type="text" name="txt-zona" placeholder="Ingresá la zona" maxlength="100" required>
+                    <label class="campo">
+                        <span>Mail (opcional)</span>
+                        <input type="email" name="txt-correo" placeholder="ejemplo@correo.com" maxlength="300">
+                    </label>
+                    <label class="campo">
+                        <span>Teléfono</span>
+                        <input type="tel" name="txt-telefono" placeholder="1123456789" minlength="10" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" required>
+                    </label>
+                    <label class="campo">
+                        <span>Zona</span>
+                        <input type="text" name="txt-zona" placeholder="Ingresá la zona" maxlength="100" required>
+                    </label>
+                    <div class="campo contenedor-nota">
+                        <label for="txt-seguimiento">Observación general (opcional)</label>
+                        <textarea id="txt-seguimiento" name="txt-seguimiento" aria-describedby="ayuda-seguimiento" maxlength="300"></textarea>
+                        <p class="ayuda-nota" id="ayuda-seguimiento">El cliente la ve en el seguimiento y en el mail.</p>
+                    </div>
                 </div>
             </section>
             <section id="section-3">
-                <div id="tarjeta-productos" class="contenedor-productos">
-                    <h4>Productos</h4>
-                    <div class="contenedor-nota">
-                        <p>Notas de pedido</p>
-                        <textarea name="txt-nota" placeholder="Agregá una nota para el pedido"></textarea>
-                    </div>
-                    <template id="tarjeta-sub-productos">
-                        <div class="sub-contenedor-productos">
-                            <p>Categoría</p>
-                            <select id="ddl-categorias" name="ddl-categorias" required>
-                                <option value="" disabled selected>Seleccioná una categoría</option>
-                            </select>
-                            <p>Producto</p>
-                            <select id="ddl-productos" name="ddl-productos" required>
-                                <option value="" disabled selected>Seleccioná un producto</option>
-                            </select>
-                            <div class="contenedor-precios">
-                                <div>
-                                    <p>Cantidad</p>
-                                    <input name="txt-cantidad" type="number" pattern="[^1-9]+" placeholder="1" min="1" step="1" required>
-                                </div>
-                                <div>
-                                    <p>Precio unitario</p>
-                                    <input name="txt-precio" type="number" placeholder="0,00" min="0.01" step="0.01" required>
-                                </div>
-                                <div>
+                <div class="contenedor-productos">
+                    <h2>Productos</h2>
+                    <div id="tarjeta-productos" class="filas-productos">
+                        <template id="tarjeta-sub-productos">
+                            <div class="sub-contenedor-productos">
+                                <label class="campo">
+                                    <span>Categoría</span>
+                                    <select id="ddl-categorias" name="ddl-categorias" required>
+                                        <option value="" disabled selected>Seleccioná una categoría</option>
+                                    </select>
+                                </label>
+                                <label class="campo">
+                                    <span>Producto</span>
+                                    <select id="ddl-productos" name="ddl-productos" required>
+                                        <option value="" disabled selected>Seleccioná un producto</option>
+                                    </select>
+                                </label>
+                                <div class="contenedor-precios">
+                                    <label class="campo">
+                                        <span>Cantidad</span>
+                                        <input name="txt-cantidad" type="number" pattern="[^1-9]+" placeholder="1" min="1" step="1" required>
+                                    </label>
+                                    <label class="campo">
+                                        <span>Precio unitario</span>
+                                        <input name="txt-precio" type="number" placeholder="0,00" min="0.01" step="0.01" required>
+                                    </label>
                                     <button type="button" class="btn-eliminar" aria-label="Quitar producto" title="Quitar producto">
                                         <img src="Iconos/basura.svg" alt="">
                                     </button>
                                 </div>
+                                <div class="fila-subtotal">
+                                    <p>Subtotal</p>
+                                    <label class="lbl-subtotal">$ 0,00</label>
+                                </div>
                             </div>
-                            <div>
-                                <p>Subtotal</p>
-                                <label class="lbl-subtotal">$ 0,00</label>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-                <div class="contenedor-total">
-                    <div class="fila-total">
-                        <p>Total</p>
-                        <label id="lbl-total" aria-live="polite">$ 0,00</label>
+                        </template>
                     </div>
                     <button id="btn-agregar" type="button" class="btn-agregar">+ Agregar producto</button>
+                    <div class="campo contenedor-nota">
+                        <label for="txt-nota">Notas de pedido</label>
+                        <textarea id="txt-nota" name="txt-nota" placeholder="Agregá una nota para el pedido" aria-describedby="ayuda-nota" maxlength="300"></textarea>
+                        <p class="ayuda-nota" id="ayuda-nota">El cliente también ve esta nota.</p>
+                    </div>
+                    <div class="contenedor-total">
+                        <div class="fila-total">
+                            <p>Total</p>
+                            <label id="lbl-total" aria-live="polite">$ 0,00</label>
+                        </div>
+                        <section id="section-guardar">
+                            <button type="submit" class="btn-guardar">
+                                <span class="btn-guardar-texto">
+                                    <img src="Iconos/Check.svg" alt="">
+                                    Guardar pedido
+                                </span>
+                                <svg class="btn-guardar-giro" viewBox="0 0 28 28" aria-hidden="true">
+                                    <circle cx="14" cy="14" r="10"/>
+                                </svg>
+                                <svg class="btn-guardar-tilde" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M5 12.5 L10 17.5 L19 7.5"/>
+                                </svg>
+                            </button>
+                        </section>
+                        <p id="lbl-mensaje" class="mensaje-busqueda" role="status" aria-live="polite"></p>
+                    </div>
                 </div>
-            </section>
-            <section id="section-guardar">
-                <p id="lbl-mensaje" class="mensaje-busqueda" role="status" aria-live="polite"></p>
-                <button type="submit" class="btn-guardar">
-                    <img src="Iconos/Check.svg" alt="">
-                    Guardar
-                </button>
             </section>
         </form>
 
@@ -159,14 +177,11 @@
                 </button>
             </form>
 
-            <div class="icono-exito">
-                <img src="Iconos/Check.svg" alt="">
-            </div>
             <p class="p-1" id="lbl-numero-guardado">PEDIDO #—</p>
             <h2 class="p-2" id="ttl-pedido-guardado">Pedido registrado</h2>
             <p class="p-3">Copiá el link y mandáselo al cliente para que siga su pedido.</p>
 
-            <p class="etiqueta-link">Link de seguimiento del cliente</p>
+            <label class="etiqueta-link" for="txt-link-seguimiento">Link de seguimiento del cliente</label>
             <div class="fila-link">
                 <input type="url" id="txt-link-seguimiento" readonly aria-label="Link de seguimiento del cliente">
                 <button type="button" id="btn-copiar-link" class="btn-copiar" autofocus>Copiar</button>
@@ -176,9 +191,6 @@
         </dialog>
     </main>
 
-    <footer>
-
-    </footer>
     <script src="JavaScript/menu.js" type="module"></script>
     <script src="JavaScript/admin.js" type="module"></script>
 </body>

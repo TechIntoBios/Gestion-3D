@@ -44,7 +44,7 @@ public class NegocioPedidos
             }
 
             var (cliente, pedido) = datos.Value;
-            var mailEnviado = cambioEstado.Value && await negocioMail.enviarEstadoPedido(cliente, pedido, NegocioAvisoPedido.CambioEstado);
+            var mailEnviado = cambioEstado.Value && await enviarAviso(cliente, pedido, NegocioAvisoPedido.CambioEstado);
             return (pedido, mailEnviado);
         }
         catch (Exception e)
@@ -52,6 +52,80 @@ public class NegocioPedidos
             logger.LogWarning(e, "El pedido {IdPedido} se actualizó pero no se pudo leer o avisar al cliente.", idPedido);
             return (null, false);
         }
+    }
+
+    public async Task<List<PedidoListaResponse>> listar() => await daoPedidos.listar();
+
+    public async Task<SeguimientoResponse?> buscarPorId(Guid idPedido) => await daoPedidos.buscarPorId(idPedido);
+
+    public async Task<(string? correo, DateTimeOffset? ultimoMail, int segundos)?> reenviarMail(Guid idPedido)
+    {
+        var datos = await daoPedidos.obtenerPorId(idPedido);
+        if (datos is null)
+        {
+            return null;
+        }
+
+        var (cliente, pedido) = datos.Value;
+        if (string.IsNullOrWhiteSpace(cliente.Correo))
+        {
+            return (null, null, 0);
+        }
+
+        var reserva = await daoPedidos.reservarMail(idPedido);
+        if (reserva is null)
+        {
+            return null;
+        }
+
+        var (reservado, anterior, ultimo, segundos) = reserva.Value;
+        if (!reservado)
+        {
+            return (cliente.Correo, null, segundos);
+        }
+
+        var enviado = false;
+        try
+        {
+            enviado = await negocioMail.enviarEstadoPedido(cliente, pedido, NegocioAvisoPedido.Reenvio);
+            return (cliente.Correo, enviado ? ultimo : null, 0);
+        }
+        finally
+        {
+            if (!enviado)
+            {
+                try
+                {
+                    // La restauración conserva los registros de mail que llegaron después de la reserva.
+                    await daoPedidos.restaurarMail(idPedido, ultimo, anterior);
+                }
+                catch (Exception e)
+                {
+                    logger.LogError(e, "No se pudo restaurar la fecha de mail del pedido {IdPedido}.", idPedido);
+                }
+            }
+        }
+    }
+
+    public async Task<bool> enviarAviso(Clientes cliente, PedidoResponse pedido, NegocioAvisoPedido aviso)
+    {
+        if (!await negocioMail.enviarEstadoPedido(cliente, pedido, aviso))
+        {
+            return false;
+        }
+
+        try
+        {
+            var fecha = DateTimeOffset.UtcNow;
+            await daoPedidos.registrarMail(pedido.idpedido, fecha);
+            pedido.ultimomail = fecha;
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Se envió el mail del pedido {IdPedido} pero no se pudo registrar la fecha.", pedido.idpedido);
+        }
+
+        return true;
     }
 
     public async Task<SeguimientoResponse?> buscarPorTelefono(string? telefono)
@@ -74,6 +148,9 @@ public class NegocioPedidos
         return await daoPedidos.obtenerPorId(idPedido);
     }
 
+    public async Task<(Guid idPedido, int numero, string? correo, bool mailEnviado)?> obtenerPorIntento(Guid clave) =>
+        await daoPedidos.obtenerPorIntento(clave);
+
     public async Task<SeguimientoPublicoResponse?> obtenerPublico(Guid idPedido)
     {
         var datos = await daoPedidos.obtenerPorId(idPedido);
@@ -83,6 +160,7 @@ public class NegocioPedidos
         }
 
         var (cliente, pedido) = datos.Value;
+        pedido.ultimomail = null;
         return new SeguimientoPublicoResponse
         {
             cliente = new ClientePublicoResponse
@@ -111,7 +189,7 @@ public class NegocioPedidos
         return await daoPedidos.obtenerNumero(idPedido, conexion, transaccion);
     }
 
-    public async Task<Guid> agregarPedido(Guid idCliente, int idEstadoPedido, string? nota, string? seguimiento, NpgsqlConnection conexion, NpgsqlTransaction transaccion)
+    public async Task<Guid> agregarPedido(Guid idCliente, int idEstadoPedido, string? nota, string? seguimiento, Guid? intento, NpgsqlConnection conexion, NpgsqlTransaction transaccion)
     {
         var pedido = new Pedidos
         {
@@ -121,6 +199,12 @@ public class NegocioPedidos
             Seguimiento = NegocioValidaciones.textoOpcional(seguimiento, "El seguimiento", 300)!
         };
 
-        return await daoPedidos.agregarPedido(pedido, conexion, transaccion);
+        var idPedido = await daoPedidos.agregarPedido(pedido, conexion, transaccion);
+        if (intento is Guid clave)
+        {
+            await daoPedidos.marcarIntento(idPedido, clave, conexion, transaccion);
+        }
+
+        return idPedido;
     }
 }

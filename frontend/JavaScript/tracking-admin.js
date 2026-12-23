@@ -1,12 +1,14 @@
 import { mensajeError, pedirApi } from "./api.js";
-import { crearOption, formatoFecha, mostrarMensaje } from "./funciones.js";
+import { crearOption, formatoFecha, mostrarMensaje, nombreCompleto } from "./funciones.js";
 import { exigirSesion } from "./sesion.js";
 import { mostrarCliente as mostrarDatosCliente, mostrarPedido as mostrarDatosPedido } from "./vista-pedido.js";
 
+const contenido = document.querySelector("main");
 const formBuscar = document.getElementById("form-buscar");
 const txtBuscarTelefono = document.getElementById("txt-buscar-telefono");
 const btnBuscar = document.getElementById("btn-buscar");
 const lblBusqueda = document.getElementById("lbl-busqueda");
+const lnkVolverPedidos = document.getElementById("lnk-volver-pedidos");
 const contenedorPedidos = document.getElementById("contenedor-pedidos");
 const ddlPedidos = document.getElementById("ddl-pedidos");
 
@@ -19,23 +21,74 @@ const lblContactoGuardado = document.getElementById("lbl-contacto-guardado");
 const btnGuardarEstado = document.getElementById("btn-guardar-estado");
 const txtObservacion = document.getElementById("txt-observacion");
 const lblEstadoGuardado = document.getElementById("lbl-estado-guardado");
+const btnReenviarMail = document.getElementById("btn-reenviar-mail");
+const txtReenviarMail = btnReenviarMail.querySelector("span");
+const lblMail = document.getElementById("lbl-mail");
+
+const formatoFechaHora = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const ERROR_ABRIR_PEDIDO = "No pudimos abrir ese pedido. Buscalo por teléfono.";
 
 let pedidos = [];
 let pedidoActual = null;
 let clienteActual = null;
+const pedidosEnviando = new Set();
+const esperasMail = new Map();
+
+function tieneCorreo() {
+    return Boolean(clienteActual?.correo?.trim());
+}
+
+function textoUltimoMail(valor) {
+    if (!valor) {
+        return "";
+    }
+
+    const fecha = new Date(valor);
+    return Number.isNaN(fecha.getTime()) ? "" : `Último mail: ${formatoFechaHora.format(fecha)}`;
+}
+
+function actualizarBotonMail() {
+    const id = pedidoActual?.idpedido;
+    const enviando = Boolean(id && pedidosEnviando.has(id));
+    const esperando = Boolean(id && esperasMail.has(id));
+
+    txtReenviarMail.textContent = enviando ? "Enviando..." : "Reenviar mail";
+    btnReenviarMail.disabled = !pedidoActual || !tieneCorreo() || enviando || esperando;
+}
+
+function actualizarEstadoMail() {
+    actualizarBotonMail();
+
+    if (!pedidoActual) {
+        mostrarMensaje(lblMail, "");
+        return;
+    }
+
+    if (!tieneCorreo()) {
+        mostrarMensaje(lblMail, "El cliente no tiene mail cargado.");
+        return;
+    }
+
+    mostrarMensaje(lblMail, textoUltimoMail(pedidoActual.ultimomail));
+}
 
 function mostrarCliente(cliente) {
     clienteActual = cliente ?? null;
+    contenido.toggleAttribute("data-cliente-cargado", Boolean(clienteActual));
     mostrarDatosCliente(formContacto, cliente);
     modoEdicionContacto(false);
     btnEditarContacto.disabled = !cliente;
     mostrarMensaje(lblContactoGuardado, "");
+    actualizarEstadoMail();
 }
 
 function mostrarPedido(pedido) {
     pedidoActual = pedido ?? null;
+    contenido.toggleAttribute("data-pedido-cargado", Boolean(pedidoActual));
     btnGuardarEstado.disabled = !pedido;
     mostrarMensaje(lblEstadoGuardado, "");
+    actualizarEstadoMail();
     txtObservacion.value = pedido?.seguimiento ?? "";
 
     document.querySelectorAll('input[name="estado"]').forEach((radio) => {
@@ -59,8 +112,41 @@ function textoOpcion(pedido) {
     return `#${pedido.numero} · ${formatoFecha.format(new Date(pedido.fecha))} · ${pedido.estado}`;
 }
 
+function mostrarResultados({ cliente, pedidos: pedidosEncontrados }, idPedido = null) {
+    const pedidoElegido = idPedido
+        ? pedidosEncontrados.find((pedido) => pedido.idpedido.toLowerCase() === idPedido)
+        : pedidosEncontrados[0];
+
+    if (idPedido && !pedidoElegido) {
+        limpiarPantalla();
+        mostrarMensaje(lblBusqueda, ERROR_ABRIR_PEDIDO, false);
+        return;
+    }
+
+    pedidos = pedidosEncontrados;
+    mostrarCliente(cliente);
+
+    if (!pedidoElegido) {
+        contenedorPedidos.hidden = true;
+        mostrarPedido(null);
+        mostrarMensaje(lblBusqueda, `${nombreCompleto(cliente)} todavía no tiene pedidos.`, false);
+        return;
+    }
+
+    ddlPedidos.replaceChildren(...pedidos.map((pedido) => crearOption(textoOpcion(pedido), pedido.idpedido)));
+    contenedorPedidos.hidden = pedidos.length < 2;
+    ddlPedidos.value = pedidoElegido.idpedido;
+    mostrarPedido(pedidoElegido);
+
+    const cantidad = pedidos.length === 1 ? "1 pedido" : `${pedidos.length} pedidos`;
+    mostrarMensaje(lblBusqueda, `${nombreCompleto(cliente)}: ${cantidad}.`, true);
+}
+
 formBuscar.addEventListener("submit", async (evento) => {
     evento.preventDefault();
+    if (btnBuscar.disabled) {
+        return;
+    }
 
     const telefono = txtBuscarTelefono.value.trim();
     btnBuscar.disabled = true;
@@ -74,23 +160,7 @@ formBuscar.addEventListener("submit", async (evento) => {
         return;
     }
 
-    const { cliente } = resultado.datos;
-    pedidos = resultado.datos.pedidos;
-    mostrarCliente(cliente);
-
-    if (pedidos.length === 0) {
-        contenedorPedidos.hidden = true;
-        mostrarPedido(null);
-        mostrarMensaje(lblBusqueda, `${cliente.nombre} ${cliente.apellido} todavía no tiene pedidos.`, false);
-        return;
-    }
-
-    ddlPedidos.replaceChildren(...pedidos.map((pedido) => crearOption(textoOpcion(pedido), pedido.idpedido)));
-    contenedorPedidos.hidden = pedidos.length < 2;
-    mostrarPedido(pedidos[0]);
-
-    const cantidad = pedidos.length === 1 ? "1 pedido" : `${pedidos.length} pedidos`;
-    mostrarMensaje(lblBusqueda, `${cliente.nombre} ${cliente.apellido}: ${cantidad}.`, true);
+    mostrarResultados(resultado.datos);
 });
 
 ddlPedidos.addEventListener("change", () => {
@@ -131,6 +201,62 @@ btnGuardarEstado.addEventListener("click", async () => {
 
     mostrarMensaje(lblEstadoGuardado, mensaje, true);
     btnGuardarEstado.disabled = !pedidoActual;
+});
+
+btnReenviarMail.addEventListener("click", async () => {
+    if (!pedidoActual || !tieneCorreo()) {
+        return;
+    }
+
+    const pedidoEnviado = pedidoActual;
+    const id = pedidoEnviado.idpedido;
+
+    if (pedidosEnviando.has(id) || esperasMail.has(id)) {
+        return;
+    }
+
+    pedidosEnviando.add(id);
+    actualizarBotonMail();
+
+    const resultado = await pedirApi(`/Pedidos/${id}/reenviar_mail`, { metodo: "POST" });
+    pedidosEnviando.delete(id);
+
+    if (!resultado.ok) {
+        if (resultado.status === 429) {
+            const segundos = Number(resultado.datos?.segundos);
+            if (segundos > 0) {
+                clearTimeout(esperasMail.get(id));
+                const temporizador = setTimeout(() => {
+                    esperasMail.delete(id);
+                    if (pedidoActual?.idpedido === id) {
+                        actualizarBotonMail();
+                    }
+                }, segundos * 1000);
+                esperasMail.set(id, temporizador);
+            }
+        }
+
+        if (pedidoActual?.idpedido === id) {
+            mostrarMensaje(lblMail, mensajeError(resultado, "No se pudo reenviar el mail."), false);
+            actualizarBotonMail();
+        }
+        return;
+    }
+
+    const { ultimoMail, mensaje } = resultado.datos;
+
+    if (ultimoMail) {
+        pedidoEnviado.ultimomail = ultimoMail;
+        const enLista = pedidos.find((actual) => actual.idpedido === id);
+        if (enLista) {
+            enLista.ultimomail = ultimoMail;
+        }
+    }
+
+    if (pedidoActual?.idpedido === id) {
+        mostrarMensaje(lblMail, mensaje, true);
+        actualizarBotonMail();
+    }
 });
 
 function modoEdicionContacto(editar) {
@@ -186,4 +312,29 @@ formContacto.addEventListener("submit", async (evento) => {
     mostrarMensaje(lblContactoGuardado, mensaje, true);
 });
 
-document.addEventListener("DOMContentLoaded", exigirSesion);
+document.addEventListener("DOMContentLoaded", async () => {
+    const parametroPedido = new URLSearchParams(window.location.search).get("pedido");
+    lnkVolverPedidos.hidden = parametroPedido === null;
+
+    const idPedido = UUID.test(parametroPedido ?? "") ? parametroPedido.toLowerCase() : null;
+    if (idPedido) {
+        btnBuscar.disabled = true;
+        mostrarMensaje(lblBusqueda, "Cargando pedido...");
+    }
+
+    if (!(await exigirSesion()) || !idPedido) {
+        return;
+    }
+
+    const resultado = await pedirApi(`/Pedidos/por_id/${idPedido}`);
+    btnBuscar.disabled = false;
+
+    if (!resultado.ok) {
+        const mensaje = mensajeError(resultado, ERROR_ABRIR_PEDIDO) || ERROR_ABRIR_PEDIDO;
+        mostrarMensaje(lblBusqueda, mensaje, false);
+        return;
+    }
+
+    txtBuscarTelefono.value = resultado.datos.cliente.telefono;
+    mostrarResultados(resultado.datos, idPedido);
+});

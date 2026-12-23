@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>Seguimiento de pedidos | ZUNOX 3D</title>
     <meta name="theme-color" content="#10161E">
@@ -15,187 +15,203 @@
 </head>
 
 <body class="pagina-tracking-admin">
-    <header>
-        <div>
+    <header class="panel-header">
+        <div class="marca-panel">
             <div class="contenedor-logo">
-                <img src="Iconos/logo.svg" class="logo" alt="Logo">
+                <img src="Iconos/logo.svg" class="logo" alt="">
             </div>
             <b>ZUNOX 3D</b>
         </div>
-        <div class="menu-opciones">
-            <button type="button" id="btn-menu" class="salida" aria-label="Abrir menú" aria-haspopup="true" aria-expanded="false" aria-controls="panel-menu">
-                <span>
-                    <img src="Iconos/puntos.svg" alt="">
-                </span>
-            </button>
-            <nav id="panel-menu" class="panel-menu" aria-label="Menú" hidden>
-                <a href="pedidos" class="item-menu">
-                    <img src="Iconos/plus-pequeno.svg" alt="">
-                    Nuevo pedido
-                </a>
-                <a href="productos" class="item-menu">
-                    <img src="Iconos/lista-del-portapapeles.svg" alt="">
-                    Productos
-                </a>
-                <hr>
-                <button type="button" id="btn-cerrar-sesion" class="item-menu item-cerrar-sesion">
-                    <img src="Iconos/salida.svg" alt="">
-                    Cerrar sesión
-                </button>
-            </nav>
-        </div>
+        <nav id="panel-menu" class="panel-menu" aria-label="Menú del panel">
+            <a href="pedidos" class="item-menu" aria-label="Pedidos">
+                <img src="Iconos/pedidos.svg" alt="">
+                <span class="item-menu-texto">Pedidos</span>
+            </a>
+            <a href="nuevo-pedido" class="item-menu" aria-label="Nuevo pedido">
+                <img src="Iconos/nuevo-pedido.svg" alt="">
+                <span class="item-menu-texto">Nuevo pedido</span>
+            </a>
+            <a href="seguimientos" class="item-menu" aria-label="Seguimiento" aria-current="page">
+                <img src="Iconos/seguimiento.svg" alt="">
+                <span class="item-menu-texto">Seguimiento</span>
+            </a>
+            <a href="productos" class="item-menu" aria-label="Catálogo">
+                <img src="Iconos/catalogo.svg" alt="">
+                <span class="item-menu-texto">Catálogo</span>
+            </a>
+        </nav>
+        <button type="button" id="btn-cerrar-sesion" class="item-menu item-cerrar-sesion" aria-label="Cerrar sesión">
+            <img src="Iconos/salida.svg" alt="">
+            <span class="item-menu-texto">Cerrar sesión</span>
+        </button>
     </header>
 
     <main>
         <section id="section-1">
+            <a id="lnk-volver-pedidos" class="volver-pedidos" href="pedidos" hidden>Volver a pedidos</a>
             <p class="p-1" id="lbl-numero-pedido">SEGUIMIENTO</p>
-            <p class="p-2">Seguimiento de pedidos</p>
-            <p class="p-3">Buscá el pedido con el teléfono del cliente.</p>
+            <h1 class="p-2">Seguimiento de pedidos</h1>
         </section>
 
-        <section id="section-buscador">
-            <form id="form-buscar" class="contenedor-datos" role="search">
-                <p class="dato-label">Teléfono del cliente</p>
-                <div class="fila-buscador">
-                    <input type="tel" id="txt-buscar-telefono" placeholder="1123456789" inputmode="numeric" minlength="10" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" aria-label="Teléfono del cliente" required>
-                    <button type="submit" id="btn-buscar" class="btn-buscar">Buscar</button>
-                </div>
-                <p id="lbl-busqueda" class="mensaje-busqueda" role="status" aria-live="polite"></p>
+        <div class="columna-seguimiento">
+            <section id="section-buscador">
+                <form id="form-buscar" class="contenedor-datos" role="search">
+                    <label class="dato-label" for="txt-buscar-telefono">Teléfono del cliente</label>
+                    <div class="fila-buscador">
+                        <input type="tel" id="txt-buscar-telefono" placeholder="1123456789" inputmode="numeric" minlength="10" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" aria-label="Teléfono del cliente" required>
+                        <button type="submit" id="btn-buscar" class="btn-buscar">Buscar</button>
+                    </div>
+                    <p id="lbl-busqueda" class="mensaje-busqueda" role="status" aria-live="polite"></p>
 
-                <div id="contenedor-pedidos" class="selector-pedido" hidden>
-                    <p class="dato-label">Pedido</p>
-                    <select id="ddl-pedidos" aria-label="Pedido del cliente"></select>
-                </div>
-            </form>
-        </section>
-
-        <section id="section-estado">
-            <div class="estado-card">
-                <div class="estado-header">
-                    <div class="estado-icono-box">
-                        <img id="img-estado" src="Iconos/reloj.svg" alt="">
-                    </div>
-                    <div class="estado-info">
-                        <span class="estado-sub">ESTADO ACTUAL</span>
-                        <h3 class="estado-nombre" id="lbl-estado">—</h3>
-                    </div>
-                </div>
-                <p class="estado-desc" id="lbl-estado-desc">Buscá un pedido para ver su estado.</p>
-
-                <div class="estado-divider"></div>
-
-                <div class="cambiar-estado">
-                    <p class="lbl-cambiar">Cambiar estado</p>
-                    <div class="opciones-estado">
-                        <label class="opcion-estado opcion-pendiente">
-                            <input type="radio" name="estado" value="pendiente">
-                            <span class="punto-radio"></span>
-                            Pendiente
-                        </label>
-                        <label class="opcion-estado opcion-cancelado">
-                            <input type="radio" name="estado" value="cancelado">
-                            <span class="punto-radio"></span>
-                            Cancelado
-                        </label>
-                        <label class="opcion-estado opcion-realizado">
-                            <input type="radio" name="estado" value="realizado">
-                            <span class="punto-radio"></span>
-                            Realizado
-                        </label>
-                    </div>
-
-                    <p class="lbl-obs">Observación general</p>
-                    <textarea id="txt-observacion" maxlength="300" placeholder="Link de seguimiento, correo o indicaciones para el cliente..."></textarea>
-                    <p class="ayuda-obs">El cliente va a ver este mensaje en el seguimiento de su pedido.</p>
-
-                    <button type="button" id="btn-guardar-estado" class="btn-guardar-cambios" disabled>
-                        <img src="Iconos/Check.svg" alt="">
-                        Guardar cambios
-                    </button>
-                    <p id="lbl-estado-guardado" class="mensaje-busqueda" role="status" aria-live="polite"></p>
-                </div>
-            </div>
-        </section>
-
-        <section id="section-contacto">
-            <div class="contenedor-datos">
-                <div class="encabezado-tarjeta">
-                    <h4>Datos de contacto</h4>
-                    <button type="button" id="btn-editar-contacto" class="btn-editar" disabled aria-label="Editar datos de contacto" title="Editar datos de contacto">
-                        <img src="Iconos/editar.svg" alt="">
-                    </button>
-                </div>
-                <form id="form-contacto">
-                    <div class="dato-item">
-                        <p class="dato-label">Nombre</p>
-                        <p class="dato-valor" data-campo="nombre">—</p>
-                        <input class="dato-input" type="text" name="nombre" maxlength="100" pattern="[^0-9]+" title="El nombre no puede contener números" aria-label="Nombre" required hidden>
-                    </div>
-                    <div class="dato-item">
-                        <p class="dato-label">Apellido</p>
-                        <p class="dato-valor" data-campo="apellido">—</p>
-                        <input class="dato-input" type="text" name="apellido" maxlength="100" pattern="[^0-9]+" title="El apellido no puede contener números" aria-label="Apellido" required hidden>
-                    </div>
-                    <div class="dato-item">
-                        <p class="dato-label">Mail (opcional)</p>
-                        <p class="dato-valor" data-campo="correo">—</p>
-                        <input class="dato-input" type="email" name="correo" maxlength="300" aria-label="Mail" hidden>
-                    </div>
-                    <div class="dato-item">
-                        <p class="dato-label">Teléfono</p>
-                        <p class="dato-valor" data-campo="telefono">—</p>
-                        <input class="dato-input" type="tel" name="telefono" inputmode="numeric" minlength="10" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" aria-label="Teléfono" required hidden>
-                    </div>
-                    <div class="dato-item">
-                        <p class="dato-label">Zona</p>
-                        <p class="dato-valor" data-campo="zona">—</p>
-                        <input class="dato-input" type="text" name="zona" maxlength="100" aria-label="Zona" required hidden>
-                    </div>
-                    <div class="acciones-edicion" hidden>
-                        <button type="button" id="btn-cancelar-contacto" class="btn-cancelar">Cancelar</button>
-                        <button type="submit" class="btn-guardar-cambios">
-                            <img src="Iconos/Check.svg" alt="">
-                            Guardar
-                        </button>
+                    <div id="contenedor-pedidos" class="selector-pedido" hidden>
+                        <label class="dato-label" for="ddl-pedidos">Pedidos</label>
+                        <select id="ddl-pedidos" aria-label="Pedidos del cliente"></select>
                     </div>
                 </form>
-                <p id="lbl-contacto-guardado" class="mensaje-busqueda" role="status" aria-live="polite"></p>
-            </div>
-        </section>
+            </section>
 
-        <section id="section-productos">
-            <div class="contenedor-productos">
-                <div class="productos-header">
-                    <h4>Productos</h4>
-                    <span class="badge-unidades" id="lbl-unidades">0 unidades</span>
+            <p class="estado-vacio">Buscá un pedido para ver su estado, sus productos y el contacto.</p>
+
+            <section id="section-estado">
+                <div class="estado-card">
+                    <div class="estado-header">
+                        <div class="estado-icono-box">
+                            <img id="img-estado" src="Iconos/reloj.svg" alt="">
+                        </div>
+                        <div class="estado-info">
+                            <span class="estado-sub">ESTADO ACTUAL</span>
+                            <h2 class="estado-nombre" id="lbl-estado">—</h2>
+                        </div>
+                    </div>
+                    <p class="estado-desc" id="lbl-estado-desc">Buscá un pedido para ver su estado.</p>
+
+                    <div class="estado-divider"></div>
+
+                    <div class="cambiar-estado">
+                        <p class="lbl-cambiar">Cambiar estado</p>
+                        <div class="opciones-estado">
+                            <label class="opcion-estado opcion-pendiente">
+                                <input type="radio" name="estado" value="pendiente">
+                                <span class="punto-radio"></span>
+                                Pendiente
+                            </label>
+                            <label class="opcion-estado opcion-cancelado">
+                                <input type="radio" name="estado" value="cancelado">
+                                <span class="punto-radio"></span>
+                                Cancelado
+                            </label>
+                            <label class="opcion-estado opcion-realizado">
+                                <input type="radio" name="estado" value="realizado">
+                                <span class="punto-radio"></span>
+                                Realizado
+                            </label>
+                        </div>
+
+                        <label class="lbl-obs" for="txt-observacion">Observación general</label>
+                        <textarea id="txt-observacion" aria-describedby="ayuda-observacion" maxlength="300" placeholder="Link de seguimiento, correo o indicaciones para el cliente..."></textarea>
+                        <p class="ayuda-obs" id="ayuda-observacion">El cliente va a ver este mensaje en el seguimiento de su pedido.</p>
+
+                        <button type="button" id="btn-guardar-estado" class="btn-guardar-cambios" disabled>
+                            <img src="Iconos/Check.svg" alt="">
+                            Guardar cambios
+                        </button>
+                        <p id="lbl-estado-guardado" class="mensaje-busqueda" role="status" aria-live="polite"></p>
+
+                        <button type="button" id="btn-reenviar-mail" class="btn-reenviar-mail" aria-describedby="ayuda-mail" disabled>
+                            <img src="Iconos/correo.svg" alt="">
+                            <span>Reenviar mail</span>
+                        </button>
+                        <p class="ayuda-obs" id="ayuda-mail">Se envía lo último que guardaste.</p>
+                        <p id="lbl-mail" class="mensaje-busqueda" role="status" aria-live="polite"></p>
+                    </div>
                 </div>
+            </section>
+        </div>
 
-                <table class="tabla-productos">
-                    <thead>
-                        <tr>
-                            <th>Nombre del producto</th>
-                            <th>Importe</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-productos">
-                        <tr class="fila-vacia">
-                            <td colspan="2">Todavía no hay un pedido cargado.</td>
-                        </tr>
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <th>Total del pedido</th>
-                            <td class="total-valor" id="lbl-total">$0</td>
-                        </tr>
-                    </tfoot>
-                </table>
-
-                <div class="nota-pedido">
-                    <p class="dato-label">Nota del pedido</p>
-                    <p class="dato-valor" id="lbl-nota">—</p>
+        <div class="columna-seguimiento columna-detalles">
+            <section id="section-contacto">
+                <div class="contenedor-datos">
+                    <div class="encabezado-tarjeta">
+                        <h2>Datos de contacto</h2>
+                        <button type="button" id="btn-editar-contacto" class="btn-editar" disabled aria-label="Editar datos de contacto" title="Editar datos de contacto">
+                            <img src="Iconos/editar.svg" alt="">
+                        </button>
+                    </div>
+                    <form id="form-contacto">
+                        <div class="dato-item">
+                            <p class="dato-label">Nombre</p>
+                            <p class="dato-valor" data-campo="nombre">—</p>
+                            <input class="dato-input" type="text" name="nombre" maxlength="100" pattern="[^0-9]+" title="El nombre no puede contener números" aria-label="Nombre" required hidden>
+                        </div>
+                        <div class="dato-item">
+                            <p class="dato-label">Apellido</p>
+                            <p class="dato-valor" data-campo="apellido">—</p>
+                            <input class="dato-input" type="text" name="apellido" maxlength="100" pattern="[^0-9]+" title="El apellido no puede contener números" aria-label="Apellido" hidden>
+                        </div>
+                        <div class="dato-item">
+                            <p class="dato-label">Mail (opcional)</p>
+                            <p class="dato-valor" data-campo="correo">—</p>
+                            <input class="dato-input" type="email" name="correo" maxlength="300" aria-label="Mail" hidden>
+                        </div>
+                        <div class="dato-item">
+                            <p class="dato-label">Teléfono</p>
+                            <p class="dato-valor" data-campo="telefono">—</p>
+                            <input class="dato-input" type="tel" name="telefono" inputmode="numeric" minlength="10" maxlength="20" pattern="[0-9]{10,20}" title="Ingresá entre 10 y 20 dígitos, sin espacios ni guiones" aria-label="Teléfono" required hidden>
+                        </div>
+                        <div class="dato-item">
+                            <p class="dato-label">Zona</p>
+                            <p class="dato-valor" data-campo="zona">—</p>
+                            <input class="dato-input" type="text" name="zona" maxlength="100" aria-label="Zona" required hidden>
+                        </div>
+                        <div class="acciones-edicion" hidden>
+                            <button type="button" id="btn-cancelar-contacto" class="btn-cancelar">Cancelar</button>
+                            <button type="submit" class="btn-guardar-cambios">
+                                <img src="Iconos/Check.svg" alt="">
+                                Guardar
+                            </button>
+                        </div>
+                    </form>
+                    <p id="lbl-contacto-guardado" class="mensaje-busqueda" role="status" aria-live="polite"></p>
                 </div>
-            </div>
-        </section>
+            </section>
+
+            <section id="section-productos">
+                <div class="contenedor-productos">
+                    <div class="productos-header">
+                        <h2>Productos</h2>
+                        <span class="badge-unidades" id="lbl-unidades">0 unidades</span>
+                    </div>
+
+                    <table class="tabla-productos">
+                        <thead>
+                            <tr>
+                                <th>Nombre del producto</th>
+                                <th>Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-productos">
+                            <tr class="fila-vacia">
+                                <td colspan="2">Todavía no hay un pedido cargado.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Total del pedido</th>
+                                <td class="total-valor" id="lbl-total">$0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="nota-pedido">
+                        <div class="nota-encabezado">
+                            <p class="dato-label">Nota del pedido</p>
+                            <p class="ayuda-nota">El cliente también ve esta nota</p>
+                        </div>
+                        <p class="dato-valor" id="lbl-nota">—</p>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
     <script src="JavaScript/menu.js" type="module"></script>
     <script src="JavaScript/tracking-admin.js" type="module"></script>
