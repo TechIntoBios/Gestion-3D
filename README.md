@@ -27,28 +27,29 @@ Catálogo público, panel de administración, seguimiento para el cliente y avis
 1. [¿Qué es ZUNOX 3D?](#qué-es-zunox-3d)
 2. [El equipo](#el-equipo)
 3. [Qué puede hacer el sistema](#qué-puede-hacer-el-sistema)
-4. [Capturas](#capturas)
-5. [Arquitectura](#arquitectura)
-6. [Estructura del repositorio](#estructura-del-repositorio)
-7. [Base de datos](#base-de-datos)
-8. [API](#api)
-9. [Seguridad](#seguridad)
-10. [Tecnologías](#tecnologías)
-11. [Infraestructura](#infraestructura)
-12. [Adaptable a otros negocios](#adaptable-a-otros-negocios)
-13. [Próximos pasos](#próximos-pasos)
-14. [Derechos de uso](#derechos-de-uso)
+4. [Novedades de la última versión](#novedades-de-la-última-versión)
+5. [Capturas](#capturas)
+6. [Arquitectura](#arquitectura)
+7. [Estructura del repositorio](#estructura-del-repositorio)
+8. [Base de datos](#base-de-datos)
+9. [API](#api)
+10. [Seguridad](#seguridad)
+11. [Tecnologías](#tecnologías)
+12. [Infraestructura](#infraestructura)
+13. [Adaptable a otros negocios](#adaptable-a-otros-negocios)
+14. [Próximos pasos](#próximos-pasos)
+15. [Derechos de uso](#derechos-de-uso)
 
 ---
 
 ## ¿Qué es ZUNOX 3D?
 
-ZUNOX 3D es el sitio y el sistema interno de un emprendimiento de **impresión 3D a medida**: vasos, máscaras, piezas funcionales, accesorios, pochocleras, esculturas y llaveros.
+ZUNOX 3D es el sitio y el sistema interno de un emprendimiento de **impresión 3D a medida**: máscaras, vasos, figuras, piezas funcionales, accesorios, pochocleras, esculturas, llaveros y decoración navideña.
 
 Resuelve dos necesidades a la vez:
 
 - **Para el cliente:** una página pública con el catálogo, un formulario de consulta que arma el mensaje de WhatsApp y un link personal para **seguir el estado de su pedido** sin tener que preguntar.
-- **Para el negocio:** un panel privado para cargar clientes y pedidos, administrar el catálogo (productos y categorías), cambiar el estado de cada pedido y **avisar al cliente por mail** automáticamente.
+- **Para el negocio:** un panel privado para ver todos los pedidos en una lista, cargar clientes y pedidos nuevos, administrar el catálogo (productos y categorías), cambiar el estado de cada pedido y **avisar al cliente por mail** automáticamente.
 
 Todo corre en un único servicio: la API en .NET sirve también las páginas, así que el sitio completo vive bajo un solo dominio.
 
@@ -63,10 +64,12 @@ Mucho de lo que usamos lo **aprendimos por nuestra cuenta**: seguridad de sesion
 
 ### Sitio público
 
-- Página de inicio con una **impresora 3D animada** que imprime el nombre y el logo, se puede girar y cambia de color de filamento.
+- Página de inicio con una **impresora 3D interactiva** (Three.js) que imprime el nombre y el logo capa por capa, se puede girar y cambia de color de filamento.
+- Sección **«De tu idea a la pieza»**, que muestra el recorrido de un trabajo en tres pasos: boceto, modelo 3D y pieza terminada.
 - **Catálogo por categorías** con fotos que se deslizan solas; cada categoría abre un detalle con botón directo a WhatsApp.
-- **Formulario de consulta** que arma el mensaje y abre WhatsApp (no guarda datos).
-- Diseño **adaptable a celular, tableta y escritorio**.
+- **Formulario de consulta** corto, que arma el mensaje y abre WhatsApp (no guarda datos).
+- Diseño **adaptable a celular, tableta y escritorio**, con una barra de navegación inferior en pantallas chicas.
+- **Alternativa liviana:** si el equipo es limitado o la persona prefiere menos movimiento, se muestra una imagen fija en lugar de la escena 3D.
 - **Política de privacidad** alineada con la Ley 25.326 de protección de datos personales.
 
 ### Seguimiento para el cliente
@@ -77,11 +80,31 @@ Mucho de lo que usamos lo **aprendimos por nuestra cuenta**: seguridad de sesion
 
 ### Panel de administración (requiere iniciar sesión)
 
-- **Pedidos:** todos los pedidos en una lista, con filtro por estado (pendiente, realizado, cancelado) y buscador; cada uno abre su seguimiento.
+- **Pedidos:** todos los pedidos en una lista, con filtro por estado (pendiente, realizado, cancelado) y buscador por nombre, teléfono o número; cada uno abre su seguimiento.
 - **Nuevo pedido:** busca al cliente por teléfono (o lo crea), elige productos y cantidades, y guarda todo junto.
-- **Productos y categorías:** alta, edición, activar y desactivar.
+- **Catálogo:** productos y categorías, con alta, edición, activar y desactivar.
 - **Seguimiento:** busca los pedidos de un cliente, cambia el estado (pendiente, realizado, cancelado), escribe una observación, edita los datos de contacto y **reenvía el mail** al cliente.
-- **Aviso por mail** al cliente cuando cambia el estado de su pedido.
+- **Aviso por mail** al cliente cuando se registra su pedido y cuando cambia de estado.
+
+## Novedades de la última versión
+
+**Se agregó**
+
+- **Lista de pedidos:** antes había que buscar a cada cliente por teléfono; ahora se ven todos los pedidos juntos, con filtros y buscador.
+- **Reenvío del mail** desde el seguimiento, con la fecha del último envío a la vista.
+- **«De tu idea a la pieza»** en la página de inicio.
+- **Entrada animada del logo**, que aparece una sola vez por visita y se puede saltear.
+- Categorías **Figuras** y **Navidad** en el catálogo.
+- Página **404** propia, `sitemap.xml`, `robots.txt`, íconos y **vista previa** al compartir el link.
+
+**Se mejoró**
+
+- **Impresora 3D:** se rehizo con Three.js, con luces, sombras y contador de capas.
+- **Panel:** diseño nuevo, con menú lateral en computadora y barra inferior en celular.
+- **Carga de pedidos:** el apellido pasó a ser opcional y se puede dejar una observación para el cliente desde el primer momento.
+- **Formulario de consulta:** menos campos obligatorios.
+- **Guardado sin duplicados:** si se corta la conexión y se reintenta, el pedido no se carga dos veces.
+- **Sesiones:** cambiar la contraseña o desactivar un usuario cierra las que estaban abiertas.
 
 ## Capturas
 
@@ -89,21 +112,21 @@ Mucho de lo que usamos lo **aprendimos por nuestra cuenta**: seguridad de sesion
 |:---:|:---:|
 | <img src="docs/imagenes/01-inicio-impresora.png" alt="Inicio" width="380"> | <img src="docs/imagenes/02-inicio-catalogo.png" alt="Catálogo por categorías" width="380"> |
 
-| Ingreso al panel | Nuevo pedido |
+| Ingreso al panel | Lista de pedidos |
 |:---:|:---:|
-| <img src="docs/imagenes/03-login.png" alt="Pantalla de ingreso" width="380"> | <img src="docs/imagenes/04-panel-nuevo-pedido.png" alt="Panel para cargar un pedido" width="380"> |
+| <img src="docs/imagenes/03-login.png" alt="Pantalla de ingreso" width="380"> | <img src="docs/imagenes/10-lista-pedidos.png" alt="Lista de pedidos con filtros por estado y buscador" width="380"> |
 
-| Productos y categorías | Seguimiento (administración) |
+| Nuevo pedido | Catálogo (productos y categorías) |
 |:---:|:---:|
-| <img src="docs/imagenes/05-panel-productos.png" alt="Administración de productos" width="380"> | <img src="docs/imagenes/06-seguimiento-admin.png" alt="Seguimiento de pedidos para el negocio" width="380"> |
+| <img src="docs/imagenes/04-panel-nuevo-pedido.png" alt="Panel para cargar un pedido" width="380"> | <img src="docs/imagenes/05-panel-productos.png" alt="Administración de productos y categorías" width="380"> |
 
-| Seguimiento (vista del cliente) | Mail de aviso |
+| Seguimiento (administración) | Seguimiento (vista del cliente) |
 |:---:|:---:|
-| <img src="docs/imagenes/07-seguimiento-cliente.png" alt="Seguimiento público del pedido" width="380"> | <img src="docs/imagenes/08-mail-aviso.png" alt="Mail que recibe el cliente" width="380"> |
+| <img src="docs/imagenes/06-seguimiento-admin.png" alt="Seguimiento de pedidos para el negocio" width="380"> | <img src="docs/imagenes/07-seguimiento-cliente.png" alt="Seguimiento público del pedido" width="380"> |
 
-<p align="center">
-  <img src="docs/imagenes/09-vista-celular.png" alt="El sitio en un celular" width="640">
-</p>
+| Mail de aviso | En el celular |
+|:---:|:---:|
+| <img src="docs/imagenes/08-mail-aviso.png" alt="Mail que recibe el cliente" width="380"> | <img src="docs/imagenes/09-vista-celular.png" alt="El sitio en un celular, con la barra de navegación inferior" width="220"> |
 
 ## Arquitectura
 
@@ -163,7 +186,7 @@ Gestion-3D/
 │   ├── Controllers/               Puertas de entrada HTTP
 │   │   ├── AuthController.cs          Login, logout y sesión
 │   │   ├── ClientesController.cs      Buscar y editar clientes
-│   │   ├── PedidosController.cs       Seguimiento, vista pública y cambio de estado
+│   │   ├── PedidosController.cs       Lista, seguimiento, vista pública, estado y reenvío de mail
 │   │   ├── ComprasController.cs       Guardar un pedido completo
 │   │   ├── ProductosController.cs     Catálogo de productos
 │   │   ├── CategoriasController.cs    Categorías
@@ -190,12 +213,16 @@ Gestion-3D/
 │   ├── tracking-admin.html        Seguimiento admin   → /seguimientos
 │   ├── tracking.html              Seguimiento cliente → /seguimiento?id=...
 │   ├── privacidad.html            Política de privacidad
-│   ├── Css/                       Estilos (index, estilos, login)
+│   ├── 404.html                   Página no encontrada
+│   ├── Css/                       Estilos de cada parte del sitio
 │   ├── JavaScript/                Lógica de cada página
+│   │   ├── impresora3d.js             Escena de la impresora 3D
+│   │   └── three/                     Three.js, servido desde el propio sitio
+│   ├── Fuentes/                   Tipografía de los títulos (Space Grotesk)
 │   ├── Iconos/                    Iconos y logo en SVG
 │   └── imagenes/                  Fotos del catálogo en WebP
 │
-├── docs/imagenes/                 Capturas que usa este README
+├── docs/                          Capturas y diagrama que usa este README
 ├── .dockerignore                  Qué NO entra a la imagen de Docker
 └── README.md
 ```
@@ -248,6 +275,8 @@ erDiagram
         varchar NotaPedido_Ped
         varchar Seguimiento_Ped "observación para el cliente"
         timestamptz FechaPedido_Ped
+        timestamptz UltimoMail_Ped "último mail enviado"
+        uuid ClaveIntento_Ped "única, evita pedidos duplicados"
     }
     DETALLEPEDIDO {
         int Id_DetallePedido_Dped PK
@@ -273,6 +302,7 @@ erDiagram
 - **El identificador del pedido es un UUID** al azar (lo que va en el link), y el **número de pedido** que ve la gente es correlativo y empieza en 1000.
 - **El detalle guarda una copia** del nombre y del precio del producto en el momento de la compra, así cambiar un precio después no altera los pedidos viejos.
 - **El importe se calcula en la base** (`cantidad × precio`), no se envía desde afuera.
+- **Cada intento de guardado lleva una clave única:** si se repite por un corte de conexión, la base no crea un segundo pedido.
 - **Nada se borra:** clientes, productos y categorías se **desactivan**, para no perder el historial.
 - **`Usuarios`** no tiene relación con las demás tablas: guarda solo quién puede entrar al panel, con la contraseña cifrada con BCrypt.
 
@@ -309,7 +339,7 @@ Todas las rutas empiezan con `/api`. Salvo las marcadas como públicas, exigen s
 | Ingreso | `/ingresar` |
 | Pedidos | `/pedidos` |
 | Nuevo pedido | `/nuevo-pedido` |
-| Productos | `/productos` |
+| Catálogo (administración) | `/productos` |
 | Seguimiento (administración) | `/seguimientos` |
 | Seguimiento (cliente) | `/seguimiento?id=…` |
 | Privacidad | `/privacidad` |
@@ -339,6 +369,7 @@ Pensamos la seguridad desde el principio, porque el sistema guarda datos persona
 | Base de datos | PostgreSQL en Supabase |
 | Autenticación | JWT (cookie `HttpOnly`) y BCrypt |
 | Frontend | HTML, CSS y JavaScript puro, sin frameworks |
+| Escena 3D | Three.js |
 | Mails | Resend |
 | Contenedor | Docker |
 | Hosting | Render |
@@ -369,8 +400,7 @@ Si te interesa algo así para tu negocio, escribinos.
 
 - Pruebas automáticas del backend.
 - Cambio de contraseña desde el panel y soporte para varios usuarios.
-- Páginas `404`, `robots.txt` y `favicon.ico`.
-- Vista previa al compartir el link por WhatsApp (Open Graph).
+- Más fotos en las categorías del catálogo que todavía tienen una sola.
 
 ## Derechos de uso
 
